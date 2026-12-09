@@ -148,6 +148,9 @@
     <!-- Screen preview on scrollbar hover (issue #729) -->
     <TerminalScreenPreview :session-id="props.sessionId || ''" />
 
+    <!-- Password pool manager (opened by the final quick-pick item). -->
+    <PasswordPoolManager :visible="showPoolDialog" @update:visible="(v: boolean) => showPoolDialog = v" />
+
     <!-- Recording indicator: independent of menu state, click to stop. -->
     <div v-if="recordingActive" class="rec-badge" :title="t('record.stop')" @click="toggleRecording">
       <span class="rec-dot"></span>
@@ -227,6 +230,8 @@ import { recordWrite, stampCommandLine, currentAbsoluteLine, clearRegistry } fro
 import { useZmodemStore } from '../stores/zmodemStore'
 import ZmodemTransfer from './ZmodemTransfer.vue'
 import TerminalScreenPreview from './TerminalScreenPreview.vue'
+import PasswordPoolManager from './PasswordPoolManager.vue'
+import { usePasswordPoolStore } from '../stores/passwordPoolStore'
 import RecordList from './RecordList.vue'
 import { getSessionRecorder, maybeWarnSensitive } from '../services/terminalRecorder'
 import { Events } from '@wailsio/runtime'
@@ -327,6 +332,48 @@ const dragOver = ref(false)
 let dragEnterCount = 0
 
 const suggestions = useSuggestions()
+const pool = usePasswordPoolStore()
+const showPoolDialog = ref(false)
+let recentTerminalOutput = ''
+let lastTriggerTail = ''
+const PASSWORD_PROMPT_RE =
+  /(?:\[[^\]]+\])?\s*(?:login\s+|sudo\s+)?(?:password|passphrase)\b[^:\n]*\s*[:?]\s*$/i
+
+function showPasswordPoolSuggestions() {
+  if (!props.sessionId) return
+  void (async () => {
+    try {
+      await pool.load()
+    } catch {
+      suggestions.close()
+      return
+    }
+    suggestions.showPasswordPool(pool.accounts)
+  })()
+}
+
+function detectPasswordPrompt(data: string) {
+  if (!props.sessionId) return
+  recentTerminalOutput = (recentTerminalOutput + sanitizeTerminalOutput(data)).slice(-240)
+  if (suggestions.isVisible() && terminalInput && !terminalInput.isPasswordMode() && !PASSWORD_PROMPT_RE.test(recentTerminalOutput)) {
+    suggestions.close()
+    return
+  }
+  if (suggestions.isVisible()) return
+  if (!PASSWORD_PROMPT_RE.test(recentTerminalOutput)) return
+  if (recentTerminalOutput === lastTriggerTail) return
+  lastTriggerTail = recentTerminalOutput
+  showPasswordPoolSuggestions()
+}
+
+function onPasswordShortcut() {
+  if (props.mode !== 'ssh' && props.mode !== 'local') return
+  showPasswordPoolSuggestions()
+}
+function openPoolDialog() {
+  showPoolDialog.value = true
+}
+
 let terminalInput: ReturnType<typeof useTerminalInput> | null = null
 let terminal: Terminal | null = null
 let ghostText: GhostText | null = null
@@ -816,6 +863,18 @@ function replaceLineWith(value: string) {
 async function applySuggestion(item: ReturnType<typeof suggestions.getSelectedItem>) {
   if (!item || !terminal || !terminalInput) return
 
+  if (item.type === 'password') {
+    suggestions.close()
+    if (item.value === '__manage') {
+      openPoolDialog()
+      return
+    }
+    if (props.sessionId) {
+      await pool.injectToSession(props.sessionId, item.value)
+    }
+    return
+  }
+
   if (item.type === 'ai-preview') {
     // Step 1: Generate AI suggestion
     await suggestions.generateAISuggestion(terminalInput.lineBuffer.value)
@@ -1149,6 +1208,20 @@ function writeTerminalInput(data: string, inAlternateScreen: boolean) {
 }
 
 function handleTerminalKey(e: KeyboardEvent): boolean {
+  // Password pool: Ctrl+J and Ctrl+Shift+P open the quick picks for a live
+  // stdin session. This runs before configurable global shortcuts.
+  const poolKey = e.ctrlKey && !e.altKey && !e.metaKey && (
+    ((e.key === 'j' || e.key === 'J') && !e.shiftKey) ||
+    (e.shiftKey && (e.key === 'p' || e.key === 'P'))
+  )
+  if (e.type === 'keydown' && poolKey) {
+    if (props.mode === 'ssh' || props.mode === 'local') {
+      e.preventDefault()
+      onPasswordShortcut()
+    }
+    return false
+  }
+
   // Check global shortcuts first (Ctrl+Shift+/Alt+ combos)
   if (e.type === 'keydown' && !onTerminalKey(e)) return false
 
@@ -1820,6 +1893,8 @@ onMounted(() => {
     }
     if (payload.id !== props.sessionId || !terminal) return
 
+    if (props.mode === 'ssh' || props.mode === 'local') detectPasswordPrompt(payload.data)
+
     // 取消后 2 秒内吞掉所有数据，防止残余二进制乱码
     if (Date.now() < zmodemCancellingUntil) {
       return
@@ -2226,6 +2301,8 @@ watch(() => props.sessionId, (newId, oldId) => {
   // Reset write tracking when session changes so onActivated replay
   // starts from the correct offset for the new session.
   writtenChunks = 0
+  recentTerminalOutput = ''
+  lastTriggerTail = ''
   // Reset saved scroll position — the new sessionId has a different buffer.
   savedViewportY = null
   savedBaseY = null

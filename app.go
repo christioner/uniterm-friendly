@@ -11,27 +11,27 @@ import (
 	"github.com/google/uuid"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
-	"github.com/ys-ll/uniterm/backend/container"
 	backendCopilot "github.com/ys-ll/uniterm/backend/ai/copilot"
+	"github.com/ys-ll/uniterm/backend/ai/mcp"
+	"github.com/ys-ll/uniterm/backend/ai/mcpclient"
+	"github.com/ys-ll/uniterm/backend/ai/siwc"
+	"github.com/ys-ll/uniterm/backend/container"
 	"github.com/ys-ll/uniterm/backend/credentials"
 	"github.com/ys-ll/uniterm/backend/firewall"
 	"github.com/ys-ll/uniterm/backend/importer"
 	"github.com/ys-ll/uniterm/backend/k8s"
 	"github.com/ys-ll/uniterm/backend/localsrv"
-	"github.com/ys-ll/uniterm/backend/webproxy"
 	"github.com/ys-ll/uniterm/backend/log"
-	"github.com/ys-ll/uniterm/backend/ai/mcp"
-	"github.com/ys-ll/uniterm/backend/ai/mcpclient"
 	"github.com/ys-ll/uniterm/backend/netscan"
 	"github.com/ys-ll/uniterm/backend/packetcap"
 	"github.com/ys-ll/uniterm/backend/platform"
 	"github.com/ys-ll/uniterm/backend/serverpolicy"
 	"github.com/ys-ll/uniterm/backend/session"
-	"github.com/ys-ll/uniterm/backend/ai/siwc"
 	"github.com/ys-ll/uniterm/backend/store"
 	"github.com/ys-ll/uniterm/backend/sync"
 	"github.com/ys-ll/uniterm/backend/update"
 	"github.com/ys-ll/uniterm/backend/utils"
+	"github.com/ys-ll/uniterm/backend/webproxy"
 	"golang.org/x/crypto/ssh"
 	"io"
 	"net"
@@ -78,6 +78,7 @@ type App struct {
 	settingsStore        *store.SettingsStore
 	aiConfigStore        *store.AIConfigStore
 	identityStore        *store.IdentityStore
+	passwordPoolStore    *store.PasswordPoolStore
 	proxyStore           *store.ProxyStore
 	localStateStore      *store.LocalStateStore
 	quickCommandsStore   *store.QuickCommandsStore
@@ -474,6 +475,14 @@ func (a *App) initStores(dataDir string, upgrade bool) {
 		a.identityStore = is
 	}
 
+	pps, err := store.NewPasswordPoolStore(dataDir)
+	if err != nil {
+		log.Writef("Failed to init password pool store: %v", err)
+		a.sendStartupErr(fmt.Errorf("password pool store: %w", err))
+	} else {
+		a.passwordPoolStore = pps
+	}
+
 	ps, err := store.NewProxyStore(dataDir)
 	if err != nil {
 		log.Writef("Failed to init proxy store: %v", err)
@@ -747,6 +756,9 @@ func (a *App) wirePasswordStore(cred *credentials.Store, runMigrations bool) {
 	}
 	if a.identityStore != nil {
 		a.identityStore.SetPasswordStore(cred)
+	}
+	if a.passwordPoolStore != nil {
+		a.passwordPoolStore.SetPasswordStore(cred)
 	}
 	if a.proxyStore != nil {
 		a.proxyStore.SetPasswordStore(cred)
@@ -1855,6 +1867,9 @@ func (a *App) syncableStores() []sync.SyncableStore {
 	}
 	if a.identityStore != nil {
 		stores = append(stores, a.identityStore)
+	}
+	if a.passwordPoolStore != nil {
+		stores = append(stores, a.passwordPoolStore)
 	}
 	if a.proxyStore != nil {
 		stores = append(stores, a.proxyStore)
@@ -3056,7 +3071,7 @@ func (a *App) ResetCredentials() error {
 // that once stayed under the old key) fails the rekey loudly instead of
 // being silently skipped.
 func (a *App) reencryptAll(cs *credentials.Store, oldKey, newKey []byte) error {
-	if a.connectionStore == nil || a.settingsStore == nil || a.identityStore == nil || a.proxyStore == nil || a.aiConfigStore == nil || a.mcpClientStore == nil || a.tunnelStore == nil {
+	if a.connectionStore == nil || a.settingsStore == nil || a.identityStore == nil || a.passwordPoolStore == nil || a.proxyStore == nil || a.aiConfigStore == nil || a.mcpClientStore == nil || a.tunnelStore == nil {
 		return errors.New("stores not initialized")
 	}
 	conns, err := a.connectionStore.Load()
@@ -3068,6 +3083,10 @@ func (a *App) reencryptAll(cs *credentials.Store, oldKey, newKey []byte) error {
 		return err
 	}
 	idents, err := a.identityStore.Load()
+	if err != nil {
+		return err
+	}
+	passwordPool, err := a.passwordPoolStore.Load()
 	if err != nil {
 		return err
 	}
@@ -3091,6 +3110,7 @@ func (a *App) reencryptAll(cs *credentials.Store, oldKey, newKey []byte) error {
 		func() error { return a.connectionStore.ForceSave(conns) },
 		func() error { return a.settingsStore.ForceSave(settings) },
 		func() error { return a.identityStore.ForceSave(idents) },
+		func() error { return a.passwordPoolStore.ForceSave(passwordPool) },
 		func() error { return a.proxyStore.ForceSave(proxies) },
 		func() error { return a.aiConfigStore.ForceSave(ai) },
 		func() error { return a.mcpClientStore.ForceSave(mcpClients) },

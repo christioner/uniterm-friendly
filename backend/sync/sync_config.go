@@ -44,6 +44,7 @@ var defaultSyncedFiles = []string{
 	"notes.json",
 	"tunnels.json",
 	"identities.json",
+	"passwords.json",
 	"proxies.json",
 }
 

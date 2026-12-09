@@ -1005,6 +1005,19 @@
         <IdentityEditDialog v-model:visible="identityDialogVisible" :identity="editingIdentity" @saved="identityStore.load()" />
       </div>
 
+      <!-- 密码池 -->
+      <div v-if="settingsStore.activeCategory === 'password'" class="settings-section">
+        <h2 class="section-title">{{ t('settings.passwordPool') }}</h2>
+        <p class="section-desc">{{ t('passwordPool.manageDesc') }}</p>
+        <PasswordPoolList ref="settingsPoolListRef" @add="openPoolAdd" @edit="openPoolEdit" />
+        <PasswordAddEditDialog
+          :visible="poolAddVisible"
+          :account="poolEditing"
+          @update:visible="(v: boolean) => (poolAddVisible = v)"
+          @saved="reloadSettingsPool"
+        />
+      </div>
+
       <!-- 代理 -->
       <div v-if="settingsStore.activeCategory === 'proxies'" class="settings-section">
         <h2 class="section-title">{{ t('settings.proxies') }}</h2>
@@ -1952,7 +1965,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed, onMounted, onUnmounted, onActivated } from 'vue'
-import { Settings, Monitor, MessageCircleMore, Info, RefreshCw, Pencil, Copy, Trash2, Globe, Keyboard, Plus, BookOpen, Wrench, SquareSlash, FolderOpen, Key, Network, ArrowRightLeft, ChevronLeft, ChevronRight, ChevronDown, Plug, Server, HardDrive } from '@lucide/vue'
+import { Settings, Monitor, MessageCircleMore, Info, RefreshCw, Pencil, Copy, Trash2, Globe, Keyboard, Plus, BookOpen, Wrench, SquareSlash, FolderOpen, Key, Network, ArrowRightLeft, ChevronLeft, ChevronRight, ChevronDown, Plug, Server, HardDrive, Lock } from '@lucide/vue'
 import { msg } from '../services/message'
 import { writeClipboard } from '../composables/useClipboardWrite'
 import { isWebServerMode, openExternalUrl, pickAndStageLocalFileInBrowser } from '../services/webSftpBridge'
@@ -1996,6 +2009,9 @@ import DataDirDialog from './DataDirDialog.vue'
 import IdentityEditDialog from './IdentityEditDialog.vue'
 import ProxyEditDialog from './ProxyEditDialog.vue'
 import TunnelEditDialog from './TunnelEditDialog.vue'
+import PasswordPoolList from './PasswordPoolList.vue'
+import PasswordAddEditDialog from './PasswordAddEditDialog.vue'
+import type { PasswordAccount } from '../types/passwordPool'
 import { useCredentialStore } from '../stores/credentialStore'
 import { useFeaturesStore } from '../stores/featuresStore'
 import { useIdentityStore } from '../stores/identityStore'
@@ -2057,6 +2073,14 @@ function onDataDirChange(restart: boolean) {
     RelaunchApp()
   }
 }
+// Password pool management — list embedded in the settings tab, add/edit via dialog.
+const settingsPoolListRef = ref<InstanceType<typeof PasswordPoolList> | null>(null)
+const poolAddVisible = ref(false)
+const poolEditing = ref<PasswordAccount | null>(null)
+function openPoolAdd() { poolEditing.value = null; poolAddVisible.value = true }
+function openPoolEdit(a: PasswordAccount) { poolEditing.value = a; poolAddVisible.value = true }
+async function reloadSettingsPool() { settingsPoolListRef.value?.load() }
+
 async function openChangePassword() { showChangePassword.value = true }
 
 // Encryption-mode dropdown. The select mirrors the live mode; choosing a
@@ -2717,7 +2741,7 @@ async function pickSftpDownloadDir() {
 }
 
 watch(() => settingsStore.openCategory, (cat) => {
-  if (cat && (cat === 'basic' || cat === 'terminal' || cat === 'ai' || cat === 'sync' || cat === 'about' || (cat === 'keyboard' && !isMobile) || cat === 'identities' || cat === 'proxies' || (cat === 'tunnels' && !webServerMode.value))) {
+  if (cat && (cat === 'basic' || cat === 'terminal' || cat === 'ai' || cat === 'sync' || cat === 'about' || (cat === 'keyboard' && !isMobile) || cat === 'identities' || cat === 'password' || cat === 'proxies' || (cat === 'tunnels' && !webServerMode.value))) {
     settingsStore.activeCategory = cat
     settingsStore.openCategory = null
   }
@@ -3134,6 +3158,7 @@ const categories = computed(() => {
     // the operator enables the group, so keep the server-mode hide as well.
     ...(!isMobile && features.enabled('mcpServer') && !webServerMode.value ? [{ key: 'mcp', label: t('settings.mcp'), icon: Server, group: 'ai' }] : []),
     { key: 'identities', label: t('settings.identities'), icon: Key, group: 'net' },
+    { key: 'password', label: t('settings.passwordPool'), icon: Lock, group: 'net' },
     { key: 'proxies', label: t('settings.proxies'), icon: Network, group: 'net' },
     // Tunnels bind their forward ports on the worker host — desktop-only.
     ...(!webServerMode.value ? [{ key: 'tunnels', label: t('settings.tunnels'), icon: ArrowRightLeft, group: 'net' }] : []),
