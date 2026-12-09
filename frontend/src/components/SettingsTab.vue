@@ -2744,7 +2744,7 @@ const shortcutCategories = computed<{ key: string; label: string; actions: Short
   {
     key: 'tabs',
     label: 'shortcut.catTabs',
-    actions: ['newConnection', 'nextTab', 'prevTab', 'navigatePrev', 'navigateNext', 'closePanel', 'duplicateSession', 'maximizePanel', 'lockAI'],
+    actions: ['newConnection', 'quickConnect', 'nextTab', 'prevTab', 'navigatePrev', 'navigateNext', 'closePanel', 'duplicateSession', 'maximizePanel', 'lockAI'],
   },
   {
     key: 'sidebar',

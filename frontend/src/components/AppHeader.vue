@@ -79,6 +79,14 @@
       </MenuSubmenu>
     </Menu>
 
+    <!-- Quick-open saved connections; Ctrl+E focuses this box. -->
+    <ConnectionSearch
+      v-if="!uiLayout.narrowLayout"
+      ref="searchRef"
+      :title="t('header.quickSearch')"
+      @open="(c: ConnectionConfig) => emit('quick-open', c)"
+    />
+
     <div class="panel-toggles">
       <!-- Right-click any toggle to pick the button placement (all right vs
            split). In split mode the sidebar toggle moves to the header's
@@ -298,10 +306,12 @@ import { useUiLayoutStore } from '../stores/uiLayoutStore'
 import { useUpdateCheck } from '../composables/useUpdateCheck'
 import { LANGUAGE_OPTIONS, TERMINAL_THEMES, FOLLOW_APP_THEME } from '../types/settings'
 import type { AppSettings, ShortcutAction } from '../types/settings'
+import type { ConnectionConfig } from '../types/session'
 import { detectPlatformSync, isMobilePlatform, isPhoneLayout } from '../utils/platform'
 import WindowControls from './WindowControls.vue'
 import PanelToggleIcon from './icons/PanelToggleIcon.vue'
 import TabsList from './TabsList.vue'
+import ConnectionSearch from './ConnectionSearch.vue'
 import ImportDialog from './ImportDialog.vue'
 import ExportDialog from './ExportDialog.vue'
 import WebAccountMenu from './WebAccountMenu.vue'
@@ -505,7 +515,14 @@ const emit = defineEmits<{
   'toggle-ai-lock': [panelId: string]
   'tab-dragstart': [e: DragEvent, tabId: string]
   'new-local-terminal': []
+  'quick-open': [config: ConnectionConfig]
 }>()
+
+const searchRef = ref<InstanceType<typeof ConnectionSearch> | null>(null)
+function focusConnectionSearch() {
+  searchRef.value?.focus()
+}
+defineExpose({ focusConnectionSearch })
 
 function disconnectMcpSession(id: string, status: string) {
   if (status === 'connecting') return

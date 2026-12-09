@@ -222,7 +222,7 @@ export function normalizeContextTokenBudget(value?: number | null): number {
 
 export type ShortcutAction =
   | 'nextTab' | 'prevTab'
-  | 'newConnection' | 'toggleSidebar' | 'openQuickCommands'
+  | 'newConnection' | 'quickConnect' | 'toggleSidebar' | 'openQuickCommands'
   | 'focusAI' | 'focusTerminal' | 'lockAI'
   | 'maximizePanel'
   | 'closePanel'
@@ -277,6 +277,7 @@ export type KeyboardSettings = Partial<Record<ShortcutAction, KeyBinding>> & {
 
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   newConnection: 'shortcut.newConnection',
+  quickConnect: 'shortcut.quickConnect',
   nextTab: 'shortcut.nextTab',
   prevTab: 'shortcut.prevTab',
   navigatePrev: 'shortcut.navigatePrev',
@@ -313,6 +314,7 @@ export const DEFAULT_KEYBOARD: KeyboardSettings = {
   nextTab: { ctrl: true, shift: false, alt: false, key: 'tab' },
   prevTab: { ctrl: true, shift: true, alt: false, key: 'tab' },
   newConnection: { ctrl: true, shift: true, alt: false, key: 'n' },
+  quickConnect: { ctrl: true, shift: false, alt: false, key: 'e' },
   toggleSidebar: { ctrl: true, shift: true, alt: false, key: 'h' },
   openQuickCommands: { ctrl: true, shift: true, alt: false, key: 'm' },
   focusTerminal: { ctrl: true, shift: true, alt: false, key: 'j' },

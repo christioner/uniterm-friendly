@@ -3,6 +3,7 @@
   <div class="app-container" :class="{ 'has-bg': bgVisible }">
     <div v-if="bgVisible" class="app-bg" :style="bgStyle"></div>
     <AppHeader
+      ref="headerRef"
       :sidebar-visible="sidebarVisible"
       @toggle-right-panel="onToggleRightPanel"
       @toggle-sidebar="sidebarVisible = !sidebarVisible"
@@ -20,6 +21,7 @@
       @toggle-bottom-panel="onToggleBottomPanel"
       @tab-dragstart="onTabDragStart"
       @new-local-terminal="createNewTab"
+      @quick-open="onQuickOpen"
     />
     <div class="main-content">
       <!-- Left dock: the Sidebar shell (dock="sidebar") hosting the panel
@@ -569,6 +571,7 @@ async function checkCredentials() {
 }
 const showConnectionForm = ref(false)
 const sidebarVisible = ref(false)
+const headerRef = ref<any>(null)
 const sidebarRef = ref<any>(null)
 // The left dock's panel bodies (connection tree, view hosts, dialogs) —
 // mounted inside the Sidebar shell's slot.
@@ -1322,6 +1325,7 @@ const actionHandlers: Record<ShortcutAction, () => void> = {
   nextTab: () => tabStore.nextTab(),
   prevTab: () => tabStore.prevTab(),
   newConnection: () => { createNewTab() },
+  quickConnect: () => { nextTick(() => headerRef.value?.focusConnectionSearch()) },
   toggleSidebar: () => sidebarViewShortcut('connections'),
   toggleFilePanel: () => sidebarViewShortcut('files'),
   toggleMonitor: () => sidebarViewShortcut('monitor'),
@@ -1827,6 +1831,11 @@ function closeStartAndReposition(prevTab: any): (newTabId: string) => void {
 }
 
 configureLauncher({ ensureCredentials, closeStartAndReposition })
+
+// Quick-open a saved connection selected from the header search box.
+function onQuickOpen(config: ConnectionConfig) {
+  onConnect(config)
+}
 
 async function onConnect(config: ConnectionConfig, keepOpen?: boolean, wasEdit?: boolean, persist = true, targetWorkspaceId?: string) {
   // Saved workspace connection: open it as a live workspace instead of the
