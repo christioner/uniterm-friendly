@@ -2154,6 +2154,34 @@ func (a *App) SyncUpdateRemotePassword(secret, masterPassword string) error {
 	return a.syncService.UpdateRemotePassword(secret, masterPassword)
 }
 
+// SyncListVersions returns paged Git sync history metadata.
+func (a *App) SyncListVersions(limit int, beforeHash string) (*sync.SyncVersionPage, error) {
+	if a.syncService == nil {
+		return nil, fmt.Errorf("sync service not initialized")
+	}
+	if !a.waitSyncReady(time.Second) {
+		return nil, fmt.Errorf("sync service still initializing")
+	}
+	return a.syncService.ListVersions(limit, beforeHash)
+}
+
+// SyncRestoreVersion restores a historical Git snapshot by creating a new
+// fast-forward commit on the current remote head.
+func (a *App) SyncRestoreVersion(versionHash, oldPassword string) (*sync.SyncResult, error) {
+	if a.syncService == nil {
+		return nil, fmt.Errorf("sync service not initialized")
+	}
+	if !a.waitSyncReady(time.Second) {
+		return nil, fmt.Errorf("sync service still initializing")
+	}
+	result, err := a.syncService.RestoreVersion(versionHash, oldPassword)
+	if err == nil {
+		a.reloadStoresAfterSync()
+		a.emit("sync:completed")
+	}
+	return result, err
+}
+
 // SyncDeleteRepo removes the sync repository configuration.
 func (a *App) SyncDeleteRepo() error {
 	if a.syncService == nil {

@@ -23,6 +23,17 @@ import (
 
 var ErrWrongSyncPassword = errors.New("WRONG_SYNC_PASSWORD")
 
+type pendingAttach struct {
+	repoURL    string
+	branch     string
+	username   string
+	token      string
+	autoSync   bool
+	syncScope  []string
+	encKey     []byte
+	remoteHead plumbing.Hash
+}
+
 type SyncService struct {
 	// configDir holds sync *metadata* — sync-config.json and the local
 	// sync-repo clone. It is fixed to the OS user-config dir and is
@@ -40,6 +51,8 @@ type SyncService struct {
 	// wired in after startup. nil until set; sync degrades to carrying fields
 	// through opaque (best-effort) when it is absent.
 	passwordStore PasswordStore
+	stateStore    *SyncStateStore
+	pendingAttach *pendingAttach
 	// stores holds the config-exchange registry (SyncableStore), wired in
 	// at startup. nil until set; sync then moves each store's blob through
 	// ExportPlain/ImportPlain instead of touching per-file enc/dec itself.
@@ -63,6 +76,8 @@ type SyncResult struct {
 type ConflictInfo struct {
 	LocalTime  time.Time `json:"localTime"`
 	RemoteTime time.Time `json:"remoteTime"`
+	Kind       string    `json:"kind,omitempty"`
+	Files      []string  `json:"files,omitempty"`
 }
 
 func NewSyncService(dataDir string) (*SyncService, error) {
@@ -77,6 +92,7 @@ func NewSyncService(dataDir string) (*SyncService, error) {
 		repoPath:    filepath.Join(metaDir, "sync-repo"),
 		keychain:    NewKeychain(),
 		configStore: NewSyncConfigStore(metaDir),
+		stateStore:  NewSyncStateStore(metaDir),
 		ready:       make(chan struct{}),
 	}
 	s.readyOnce.Do(func() { close(s.ready) })
@@ -107,6 +123,7 @@ func NewSyncServiceAsync(dataDir string) (*SyncService, context.Context) {
 		s.repoPath = filepath.Join(metaDir, "sync-repo")
 		s.keychain = NewKeychain()
 		s.configStore = NewSyncConfigStore(metaDir)
+		s.stateStore = NewSyncStateStore(metaDir)
 		cancel()
 	}()
 	return s, initDone
@@ -188,6 +205,44 @@ func closeBackend(b SnapshotBackend) {
 	if c, ok := b.(io.Closer); ok {
 		_ = c.Close()
 	}
+}
+
+// recordSyncState stores the last successfully synchronized Git head.
+func (s *SyncService) recordSyncState(repo *GitRepo) error {
+	config, err := s.configStore.Load()
+	if err != nil {
+		return err
+	}
+	if config.Backend != "" && config.Backend != "git" {
+		return nil
+	}
+	if config.RepoURL == "" {
+		return nil
+	}
+	return s.recordSyncStateFor(repo, config.RepoURL, config.Branch)
+}
+
+func (s *SyncService) recordSyncStateFor(repo *GitRepo, repoURL, branch string) error {
+	// Tests and legacy direct construction may omit the state store. Production
+	// wiring always creates one; nil means this process cannot persist a
+	// baseline, so skip rather than breaking upstream sync behavior.
+	if s.stateStore == nil {
+		return nil
+	}
+	head, err := repo.HeadRef()
+	if err != nil {
+		return fmt.Errorf("resolve head for sync state: %w", err)
+	}
+	state := SyncState{
+		RepoURL:            repoURL,
+		Branch:             branch,
+		LastRemoteHead:     head.Hash().String(),
+		LastSuccessfulSync: time.Now(),
+	}
+	if err := s.stateStore.Save(state); err != nil {
+		return fmt.Errorf("save sync state: %w", err)
+	}
+	return nil
 }
 
 // requireUnlocked refuses sync when the credential store is wired but locked.
@@ -325,22 +380,43 @@ func (s *SyncService) Sync() (*SyncResult, error) {
 		return s.pushLocalConfig(repo, encKey, username, token)
 	}
 	if heads.Local == nil {
-		// Fresh local repo — adopt the remote silently.
-		if err := repo.ResetToRemote(config.Branch); err != nil {
-			s.updateLastSyncResult("failed", fmt.Sprintf("reset: %v", err))
-			return nil, fmt.Errorf("reset: %w", err)
-		}
-		if err := decryptStoresScoped(s.stores, files, s.repoPath, encKey); err != nil {
-			s.updateLastSyncResult("failed", fmt.Sprintf("decrypt files: %v", err))
-			return nil, fmt.Errorf("decrypt files: %w", err)
-		}
-		s.updateLastSyncResult("success", "")
-		return &SyncResult{Direction: SyncPull, Message: "配置已下载"}, nil
+		// Fresh local repo — adopt the remote with a backup and baseline.
+		return s.applyRemoteGitConfig(repo, files, encKey, config, username, token)
 	}
 	if heads.Remote == nil {
 		// The remote branch does not exist (wiped or force-emptied) —
 		// re-publish the local config on top of it.
 		return s.pushLocalConfig(repo, encKey, username, token)
+	}
+
+	// A device-local Git baseline is the safety gate for an existing repo.
+	state := SyncState{}
+	hasBaseline := true
+	if s.stateStore != nil {
+		state, err = s.stateStore.Load()
+		if err != nil {
+			s.updateLastSyncResult("failed", fmt.Sprintf("load sync state: %v", err))
+			return nil, fmt.Errorf("load sync state: %w", err)
+		}
+		hasBaseline = state.LastRemoteHead != "" && state.RepoURL == config.RepoURL && state.Branch == config.Branch
+	}
+	if !hasBaseline {
+		if isConfigDirEmpty(files, s.dataDir) {
+			return s.applyRemoteGitConfig(repo, files, encKey, config, username, token)
+		}
+		remoteDir, cleanup, err := s.decryptCommitToDir(files, repo, encKey, heads.Remote)
+		if err != nil {
+			return nil, err
+		}
+		defer cleanup()
+		same, err := storesMatchDir(s.stores, files, remoteDir)
+		if err != nil {
+			return nil, err
+		}
+		if same {
+			return s.applyRemoteGitConfig(repo, files, encKey, config, username, token)
+		}
+		return s.prepareAttachConflict(repo, files, encKey, config, username, token, heads.Remote)
 	}
 
 	// 4. Heads in sync — only local data drift can require a push.
@@ -351,6 +427,9 @@ func (s *SyncService) Sync() (*SyncResult, error) {
 			return nil, err
 		}
 		if same {
+			if err := s.recordSyncStateFor(repo, config.RepoURL, config.Branch); err != nil {
+				return nil, err
+			}
 			s.updateLastSyncResult("success", "")
 			return &SyncResult{Message: "已是最新"}, nil
 		}
@@ -460,16 +539,7 @@ func (s *SyncService) Sync() (*SyncResult, error) {
 
 	case !localChanged && remoteChanged:
 		// Only the remote moved — silent pull.
-		if err := repo.ResetToRemote(config.Branch); err != nil {
-			s.updateLastSyncResult("failed", fmt.Sprintf("reset: %v", err))
-			return nil, fmt.Errorf("reset: %w", err)
-		}
-		if err := decryptStoresScoped(s.stores, files, s.repoPath, encKey); err != nil {
-			s.updateLastSyncResult("failed", fmt.Sprintf("decrypt files: %v", err))
-			return nil, fmt.Errorf("decrypt files: %w", err)
-		}
-		s.updateLastSyncResult("success", "")
-		return &SyncResult{Direction: SyncPull, Message: "配置已下载"}, nil
+		return s.applyRemoteGitConfig(repo, files, encKey, config, username, token)
 
 	default:
 		// Both sides changed content since the merge base — a genuine
@@ -585,6 +655,88 @@ func (s *SyncService) maybeCompactHistory() {
 	log.Writef("sync compaction: depth %d → %d commits", depth, compactionKeep)
 }
 
+// applyRemoteGitConfig replaces local stores with a verified remote Git
+// snapshot. A local backup is taken before any destructive local write.
+func (s *SyncService) applyRemoteGitConfig(repo *GitRepo, files []string, encKey []byte, config SyncConfig, username, token string) (*SyncResult, error) {
+	if _, err := backupSyncedFiles(s.configDir, s.dataDir, files, "pull remote git config"); err != nil {
+		return nil, err
+	}
+	if err := repo.ResetToRemote(config.Branch); err != nil {
+		return nil, fmt.Errorf("reset: %w", err)
+	}
+	if err := decryptStoresScoped(s.stores, files, s.repoPath, encKey); err != nil {
+		return nil, fmt.Errorf("decrypt files: %w", err)
+	}
+	if err := s.keychain.StoreEncryptionKey(encKey); err != nil {
+		return nil, fmt.Errorf("store encryption key: %w", err)
+	}
+	if token != "" {
+		if err := s.keychain.SetGitToken(token); err != nil {
+			return nil, fmt.Errorf("store token: %w", err)
+		}
+	}
+	if err := s.configStore.Save(config); err != nil {
+		return nil, fmt.Errorf("save config: %w", err)
+	}
+	if err := s.recordSyncStateFor(repo, config.RepoURL, config.Branch); err != nil {
+		return nil, err
+	}
+	s.updateLastSyncResult("success", "")
+	return &SyncResult{Direction: SyncPull, Message: "配置已下载"}, nil
+}
+
+func listDifferingFiles(files []string, localDir, remoteDir string) ([]string, error) {
+	different := make([]string, 0, len(files))
+	for _, name := range files {
+		same, err := compareConfigFiles(filepath.Join(localDir, name), filepath.Join(remoteDir, name))
+		if err != nil {
+			return nil, err
+		}
+		if !same {
+			different = append(different, name)
+		}
+	}
+	return different, nil
+}
+
+// prepareAttachConflict parks a first-time Git attachment decision in memory
+// without saving a valid sync config or modifying either side.
+func (s *SyncService) prepareAttachConflict(repo *GitRepo, files []string, encKey []byte, config SyncConfig, username, token string, remoteHead *plumbing.Hash) (*SyncResult, error) {
+	remoteDir, cleanup, err := s.decryptCommitToDir(files, repo, encKey, remoteHead)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	different, err := listDifferingFiles(files, s.dataDir, remoteDir)
+	if err != nil {
+		return nil, err
+	}
+	s.pendingAttach = &pendingAttach{
+		repoURL:    config.RepoURL,
+		branch:     config.Branch,
+		username:   username,
+		token:      token,
+		autoSync:   config.AutoSync,
+		syncScope:  append([]string(nil), config.SyncScope...),
+		encKey:     append([]byte(nil), encKey...),
+		remoteHead: *remoteHead,
+	}
+	remoteTime, err := repo.CommitTime(*remoteHead)
+	if err != nil {
+		return nil, err
+	}
+	return &SyncResult{
+		Direction: SyncConflict,
+		Message:   "新设备首次同步需要确认数据方向",
+		Conflict: &ConflictInfo{
+			LocalTime:  getConfigModTime(s.dataDir),
+			RemoteTime: remoteTime,
+			Kind:       "attach",
+			Files:      different,
+		},
+	}, nil
+}
+
 // pushLocalConfig encrypts the local config into the repo, commits it on
 // top of the current HEAD and pushes.
 func (s *SyncService) pushLocalConfig(repo *GitRepo, encKey []byte, username, token string) (*SyncResult, error) {
@@ -601,8 +753,11 @@ func (s *SyncService) pushLocalConfig(repo *GitRepo, encKey []byte, username, to
 		s.updateLastSyncResult("failed", fmt.Sprintf("push: %v", err))
 		return nil, fmt.Errorf("push: %w", err)
 	}
-	s.updateLastSyncResult("success", "")
 	s.maybeCompactHistory()
+	if err := s.recordSyncState(repo); err != nil {
+		return nil, err
+	}
+	s.updateLastSyncResult("success", "")
 	return &SyncResult{Direction: SyncPush, Message: "配置已上传"}, nil
 }
 
@@ -663,6 +818,58 @@ func dirsDiffer(files []string, a, b string) (bool, error) {
 	return !same, nil
 }
 
+// resolvePendingAttach completes a first-time Git attachment only after the
+// user explicitly chooses a direction. Caller holds s.mu.
+func (s *SyncService) resolvePendingAttach(useLocal bool) (*SyncResult, error) {
+	pending := *s.pendingAttach
+	s.pendingAttach = nil
+
+	repo, err := CloneOrOpen(s.repoPath, pending.repoURL, pending.branch, pending.username, pending.token)
+	if err != nil {
+		return nil, fmt.Errorf("open repo: %w", err)
+	}
+	if err := repo.Fetch(pending.username, pending.token); err != nil && !errors.Is(err, ggittransport.ErrEmptyRemoteRepository) {
+		return nil, fmt.Errorf("fetch: %w", err)
+	}
+	heads, err := repo.ResolveBranchHeads(pending.branch)
+	if err != nil {
+		return nil, fmt.Errorf("resolve heads: %w", err)
+	}
+	if heads.Remote == nil || *heads.Remote != pending.remoteHead {
+		return nil, fmt.Errorf("remote repository changed while awaiting confirmation; reopen sync setup")
+	}
+	config := SyncConfig{
+		RepoURL:   pending.repoURL,
+		Branch:    pending.branch,
+		Username:  pending.username,
+		AutoSync:  pending.autoSync,
+		SyncScope: pending.syncScope,
+	}
+	files := EffectiveSyncFiles(config.SyncScope)
+	if !useLocal {
+		return s.applyRemoteGitConfig(repo, files, pending.encKey, config, pending.username, pending.token)
+	}
+
+	if _, err := backupSyncedFiles(s.configDir, s.dataDir, files, "explicit local-over-cloud attachment"); err != nil {
+		return nil, err
+	}
+	if err := s.keychain.StoreEncryptionKey(pending.encKey); err != nil {
+		return nil, fmt.Errorf("store encryption key: %w", err)
+	}
+	if pending.token != "" {
+		if err := s.keychain.SetGitToken(pending.token); err != nil {
+			return nil, fmt.Errorf("store token: %w", err)
+		}
+	}
+	if err := s.configStore.Save(config); err != nil {
+		return nil, fmt.Errorf("save config: %w", err)
+	}
+	if err := repo.ResetToRemote(pending.branch); err != nil {
+		return nil, fmt.Errorf("reset: %w", err)
+	}
+	return s.pushLocalConfig(repo, pending.encKey, pending.username, pending.token)
+}
+
 // ResolveConflict handles a conflict by forcing push or reset.
 func (s *SyncService) ResolveConflict(useLocal bool) (*SyncResult, error) {
 	s.mu.Lock()
@@ -670,6 +877,10 @@ func (s *SyncService) ResolveConflict(useLocal bool) (*SyncResult, error) {
 
 	if err := s.requireUnlocked(); err != nil {
 		return nil, err
+	}
+
+	if s.pendingAttach != nil {
+		return s.resolvePendingAttach(useLocal)
 	}
 
 	config, err := s.configStore.Load()
@@ -837,6 +1048,13 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 	if err != nil {
 		return nil, fmt.Errorf("clone/open repo: %w", err)
 	}
+	if err := repo.Fetch(username, token); err != nil && !errors.Is(err, ggittransport.ErrEmptyRemoteRepository) {
+		return nil, fmt.Errorf("fetch: %w", err)
+	}
+	heads, err := repo.ResolveBranchHeads("main")
+	if err != nil {
+		return nil, fmt.Errorf("resolve heads: %w", err)
+	}
 	files := s.effectiveFiles()
 
 	// Check if remote has .sync-salt
@@ -872,12 +1090,7 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 		remoteEmpty := isConfigDirEmpty(files, tmpDir)
 
 		if localEmpty {
-			// Local has no config — pull remote to local
-			if err := decryptStoresScoped(s.stores, files, s.repoPath, encKey); err != nil {
-				return nil, fmt.Errorf("decrypt files: %w", err)
-			}
-			// Carry over device-local fields: re-configuring the repo must
-			// not wipe this device's sync scope or auto-sync setting.
+			// Local has no config — pull remote with a backup and baseline.
 			prev, _ := s.configStore.Load()
 			cfg := SyncConfig{
 				RepoURL:   repoURL,
@@ -886,12 +1099,7 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 				AutoSync:  prev.AutoSync,
 				SyncScope: prev.SyncScope,
 			}
-			if token != "" {
-				_ = s.keychain.SetGitToken(token)
-			}
-			_ = s.configStore.Save(cfg)
-			s.updateLastSyncResult("success", "")
-			return &SyncResult{Direction: SyncPull, Message: "仓库配置成功，已从远端同步配置"}, nil
+			return s.applyRemoteGitConfig(repo, files, encKey, cfg, username, token)
 		}
 		if !remoteEmpty {
 			// Both have data — compare
@@ -900,8 +1108,9 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 				return nil, fmt.Errorf("compare configs: %w", err)
 			}
 			if !same {
-				// Carry over device-local fields: re-configuring the repo
-				// must not wipe this device's sync scope or auto-sync setting.
+				if heads.Remote == nil {
+					return nil, fmt.Errorf("remote head missing after fetch")
+				}
 				prev, _ := s.configStore.Load()
 				cfg := SyncConfig{
 					RepoURL:   repoURL,
@@ -910,25 +1119,9 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 					AutoSync:  prev.AutoSync,
 					SyncScope: prev.SyncScope,
 				}
-				if token != "" {
-					_ = s.keychain.SetGitToken(token)
-				}
-				_ = s.configStore.Save(cfg)
-				localTime := getConfigModTime(s.dataDir)
-				remoteTime := getConfigModTime(tmpDir)
-				s.updateLastSyncResult("conflict", "")
-				return &SyncResult{
-					Direction: SyncConflict,
-					Message:   "本地和远端配置不一致，请选择覆盖方向",
-					Conflict: &ConflictInfo{
-						LocalTime:  localTime,
-						RemoteTime: remoteTime,
-					},
-				}, nil
+				return s.prepareAttachConflict(repo, files, encKey, cfg, username, token, heads.Remote)
 			}
-			// Same — save config then return, no need to re-encrypt/push
-			// Carry over device-local fields: re-configuring the repo must
-			// not wipe this device's sync scope or auto-sync setting.
+			// Same — adopt the remote snapshot to persist a baseline.
 			prev, _ := s.configStore.Load()
 			cfg := SyncConfig{
 				RepoURL:   repoURL,
@@ -937,15 +1130,12 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 				AutoSync:  prev.AutoSync,
 				SyncScope: prev.SyncScope,
 			}
-			if token != "" {
-				_ = s.keychain.SetGitToken(token)
+			res, err := s.applyRemoteGitConfig(repo, files, encKey, cfg, username, token)
+			if err != nil {
+				return nil, err
 			}
-			_ = s.configStore.Save(cfg)
-			if err := decryptStoresScoped(s.stores, files, s.repoPath, encKey); err != nil {
-				return nil, fmt.Errorf("decrypt files: %w", err)
-			}
-			s.updateLastSyncResult("success", "")
-			return &SyncResult{Message: "仓库配置成功"}, nil
+			res.Message = "仓库配置成功"
+			return res, nil
 		}
 		// Remote is empty — fall through to encrypt and push below
 	} else {
@@ -1001,6 +1191,9 @@ func (s *SyncService) ConfigureRepo(repoURL, username, token, masterPassword str
 	}
 	if err := s.configStore.Save(cfg); err != nil {
 		return nil, fmt.Errorf("save config: %w", err)
+	}
+	if err := s.recordSyncStateFor(repo, cfg.RepoURL, cfg.Branch); err != nil {
+		return nil, err
 	}
 
 	// Decrypt remote files to local
