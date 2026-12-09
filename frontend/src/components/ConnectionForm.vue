@@ -557,6 +557,12 @@
                   <span v-if="x11HintKey" class="field-hint hint-after-switch">{{ t(x11HintKey) }}</span>
                 </el-form-item>
                 <template v-if="form.type === 'rdp'">
+                  <el-form-item v-if="isWindows" :label="t('conn.rdpMode')">
+                    <el-select v-model="form.rdpMode" style="width: 100%">
+                      <el-option value="embedded" :label="t('conn.rdpModeEmbedded')" />
+                      <el-option value="mstsc" :label="t('conn.rdpModeMstsc')" />
+                    </el-select>
+                  </el-form-item>
                   <!-- rdpDomain stays connection-local even under identity auth:
                        the keystore identity carries no domain. -->
                   <el-form-item :label="t('conn.rdpDomain')">
@@ -1380,6 +1386,7 @@ const form = reactive<ConnectionConfig>({
   rdpEnableNLA: true,
   rdpSecurityMode: 'nla-prefer',
   rdpAdminSession: false,
+  rdpMode: isWindows.value ? 'mstsc' : 'embedded',
   rdpQuality: 'balanced',
   dbType: '',
   dbName: '',
@@ -1696,6 +1703,7 @@ watch(() => props.editConfig, (config) => {
     // The missing-field default stays true so old connections keep NLA.
     form.rdpSecurityMode = config.rdpSecurityMode ?? (config.rdpEnableNLA === false ? 'tls' : 'nla-prefer')
     form.rdpAdminSession = config.rdpAdminSession ?? false
+    form.rdpMode = config.rdpMode ?? 'embedded'
     // Older connections predate the tier field; they get the default tier.
     form.rdpQuality = config.rdpQuality ?? 'balanced'
     form.agentForwarding = config.agentForwarding ?? false
@@ -1867,6 +1875,7 @@ function resetForm() {
   form.rdpEnableNLA = true
   form.rdpSecurityMode = 'nla-prefer'
   form.rdpAdminSession = false
+  form.rdpMode = isWindows.value ? 'mstsc' : 'embedded'
   form.rdpQuality = 'balanced'
   form.kerberosRealm = ''
   form.sshAlgorithms = undefined

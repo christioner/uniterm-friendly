@@ -9,7 +9,7 @@
 // The generic terminal path (ssh/telnet/mosh/local/wsl/tcp/serial) is genuinely
 // different — it must wait for the real xterm size before SessionStart — so it
 // stays in App.vue and is handed in per call via `connectTerminal`.
-import { CreateSession, RecordRecentConnection } from '../../bindings/github.com/ys-ll/uniterm/app'
+import { CreateSession, RecordRecentConnection, LaunchMstsc } from '../../bindings/github.com/ys-ll/uniterm/app'
 import { useConnectionStore } from '../stores/connectionStore'
 import { usePanelStore } from '../stores/panelStore'
 import { useTabStore } from '../stores/tabStore'
@@ -75,6 +75,21 @@ export async function launchConnection(config: ConnectionConfig, opts: LaunchOpt
     // Give the transient session a stable id for panel/tab wiring even
     // though it will not be persisted to the connection list.
     config.id = `conn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  }
+
+  // Windows mstsc mode is an external-window launch, not a tab/session.
+  // Resolve credentials first so the TERMSRV/<host> vault entry gets the same
+  // final password the built-in RDP path would use.
+  const windowsHost = /windows/i.test(navigator.userAgent) || /win32/i.test(navigator.platform)
+  if (config.type === 'rdp' && config.rdpMode === 'mstsc' && windowsHost) {
+    const ready = deps ? await deps.ensureCredentials(config) : config
+    if (!ready) return
+    try {
+      await LaunchMstsc(ready)
+    } catch (e) {
+      msg.error(`${t('conn.rdpLaunchFailed')}: ${(e as any)?.message || String(e)}`)
+    }
+    return
   }
 
   const spec = SPECS[config.type]

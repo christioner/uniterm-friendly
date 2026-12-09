@@ -83,10 +83,10 @@ type ConnectionConfig struct {
 	// connections to different environments can be told apart at a glance.
 	// Empty means no tint.
 	Color string `json:"color,omitempty"`
-	Type   string `json:"type"`
-	Host   string `json:"host"`
-	Port   int    `json:"port"`
-	User   string `json:"user"`
+	Type  string `json:"type"`
+	Host  string `json:"host"`
+	Port  int    `json:"port"`
+	User  string `json:"user"`
 	// SSHAlgorithms customizes the negotiated algorithms for SSH-based
 	// sessions. nil keeps the compatible default.
 	SSHAlgorithms *SSHAlgoConfig `json:"sshAlgorithms,omitempty"`
@@ -142,6 +142,10 @@ type ConnectionConfig struct {
 	// equivalent of "mstsc /admin". Mapped to the ActiveX
 	// IMsRdpClientAdvancedSettings8::ConnectToAdministerServer property.
 	RdpAdminSession bool `json:"rdpAdminSession"`
+	// RdpMode selects the Windows RDP launch path: ""/"embedded" uses the
+	// built-in IronRDP tab, "mstsc" delegates to the system Remote Desktop
+	// client with Credential Manager auto-logon.
+	RdpMode string `json:"rdpMode,omitempty"`
 	// RdpQuality selects the graphics/network profile tier the WASM client
 	// negotiates: "high" (default, LAN experience), "balanced" (broadband:
 	// wallpaper/theming off), "low" (modem profile for low-bandwidth links).

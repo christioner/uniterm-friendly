@@ -5,31 +5,22 @@ package platform
 import (
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
+	"time"
+	"unsafe"
+
+	"github.com/ys-ll/uniterm/backend/log"
+	"golang.org/x/sys/windows"
 )
 
-// mstscRdpFile is the temp file written before each launch so mstsc picks up
-// the pre-filled address/port/username/domain. A fixed name keeps the temp
-// directory from accumulating one file per launch.
-const mstscRdpFile = "uniterm-launch-mstsc.rdp"
-
-// LaunchMstsc opens the connection in the Windows Remote Desktop client
-// (mstsc.exe). A minimal .rdp file is written to the temp directory to
-// pre-fill the target, username and domain; mstsc prompts for the password
-// itself, since neither its command line nor the .rdp format can carry one
-// securely. Only offered on Windows; other platforms return an error.
-func LaunchMstsc(opts MstscOptions) error {
-	if opts.Host == "" {
-		return fmt.Errorf("empty host")
-	}
+// buildMstscRdp returns a password-free .rdp profile. NLA auto-logon is done by
+// the TERMSRV/<host> credential written to Windows Credential Manager; putting
+// a password blob in the profile makes some mstsc builds reject the file.
+func buildMstscRdp(opts MstscOptions) string {
 	port := opts.Port
 	if port <= 0 {
 		port = 3389
 	}
-	// Mirror mstsc's own username syntax: an empty domain falls back to a
-	// "DOMAIN\user" prefix in the user name.
 	user, domain := opts.User, opts.Domain
 	if user != "" && domain == "" {
 		if i := strings.LastIndex(user, `\`); i >= 0 {
@@ -37,28 +28,94 @@ func LaunchMstsc(opts MstscOptions) error {
 		}
 	}
 
-	var b strings.Builder
-	// "full address" without the port plus a separate "server port" entry is
-	// the pair mstsc itself writes for non-default ports.
-	fmt.Fprintf(&b, "full address:s:%s\r\n", opts.Host)
-	fmt.Fprintf(&b, "server port:i:%d\r\n", port)
+	lines := []string{
+		fmt.Sprintf("full address:s:%s", opts.Host),
+		fmt.Sprintf("server port:i:%d", port),
+		"enablecredsspsupport:i:1",
+		"authentication level:i:2",
+	}
 	if user != "" {
-		fmt.Fprintf(&b, "username:s:%s\r\n", user)
+		lines = append(lines, "username:s:"+user)
 	}
 	if domain != "" {
-		fmt.Fprintf(&b, "domain:s:%s\r\n", domain)
+		lines = append(lines, "domain:s:"+domain)
 	}
 	if opts.Admin {
-		b.WriteString("administrative session:i:1\r\n")
+		lines = append(lines, "administrative session:i:1")
 	}
-	path := filepath.Join(os.TempDir(), mstscRdpFile)
-	if err := os.WriteFile(path, []byte(b.String()), 0600); err != nil {
-		return err
+	if opts.Fullscreen {
+		lines = append(lines, "screen mode id:i:2")
+	} else {
+		w, h := opts.Width, opts.Height
+		if w <= 0 {
+			w = 1280
+		}
+		if h <= 0 {
+			h = 800
+		}
+		lines = append(lines,
+			"screen mode id:i:1",
+			fmt.Sprintf("desktopwidth:i:%d", w),
+			fmt.Sprintf("desktopheight:i:%d", h),
+			fmt.Sprintf("winposstr:s:0,1,%d,%d,%d,%d", 64, 64, 64+w, 64+h),
+		)
+	}
+	if opts.SmartSizing {
+		lines = append(lines, "smart sizing:i:1")
+	}
+	return strings.Join(lines, "\r\n")
+}
+
+// LaunchMstsc opens the connection in the Windows Remote Desktop client. The
+// saved password is synced into Credential Manager first so mstsc can use the
+// same auto-logon path as its own "Remember credentials" option.
+func LaunchMstsc(opts MstscOptions) error {
+	if opts.Host == "" {
+		return fmt.Errorf("empty host")
+	}
+	user, domain := opts.User, opts.Domain
+	if user != "" && domain == "" {
+		if i := strings.LastIndex(user, `\`); i >= 0 {
+			domain, user = user[:i], user[i+1:]
+		}
+	}
+	syncMstscCredential(opts.Host, domain, user, opts.Password)
+
+	f, err := os.CreateTemp("", "uniterm-*.rdp")
+	if err != nil {
+		return fmt.Errorf("create temp rdp: %w", err)
+	}
+	path := f.Name()
+	if _, err := f.WriteString(buildMstscRdp(opts)); err != nil {
+		f.Close()
+		os.Remove(path)
+		return fmt.Errorf("write temp rdp: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(path)
+		return fmt.Errorf("close temp rdp: %w", err)
 	}
 
-	// No HideConsoleWindow here: it sets STARTUPINFO SW_HIDE, which mstsc
-	// honors and keeps its remote-desktop window invisible after connecting.
-	// As a GUI program mstsc never opens a console window anyway.
-	cmd := exec.Command("mstsc.exe", path)
-	return cmd.Start()
+	procShellExecute := windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteW")
+	op, _ := windows.UTF16PtrFromString("open")
+	file, _ := windows.UTF16PtrFromString("mstsc.exe")
+	params, _ := windows.UTF16PtrFromString(path)
+	ret, _, _ := procShellExecute.Call(
+		0,
+		uintptr(unsafe.Pointer(op)),
+		uintptr(unsafe.Pointer(file)),
+		uintptr(unsafe.Pointer(params)),
+		0,
+		1,
+	)
+	if ret <= 32 {
+		os.Remove(path)
+		return fmt.Errorf("ShellExecute mstsc failed: %d", int(ret))
+	}
+	go func() {
+		time.Sleep(20 * time.Second)
+		os.Remove(path)
+	}()
+	log.Writef("[RDP] launched mstsc profile %s for %s", path, opts.Host)
+	return nil
 }

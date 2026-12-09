@@ -2813,12 +2813,26 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 	if config.Type != "rdp" {
 		return fmt.Errorf("not an RDP connection")
 	}
+	fullscreen := config.RdpFixedWidth == -1 || config.RdpFixedHeight == -1
+	smartSizing := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2
+	width, height := config.RdpFixedWidth, config.RdpFixedHeight
+	if width < 0 {
+		width = 1280
+	}
+	if height < 0 {
+		height = 800
+	}
 	return platform.LaunchMstsc(platform.MstscOptions{
-		Host:   config.Host,
-		Port:   config.Port,
-		User:   config.User,
-		Domain: config.RdpDomain,
-		Admin:  config.RdpAdminSession,
+		Host:        config.Host,
+		Port:        config.Port,
+		User:        config.User,
+		Domain:      config.RdpDomain,
+		Password:    config.Password,
+		Width:       width,
+		Height:      height,
+		Fullscreen:  fullscreen,
+		SmartSizing: smartSizing,
+		Admin:       config.RdpAdminSession,
 	})
 }
 
