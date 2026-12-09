@@ -284,9 +284,11 @@ func (s *SettingsStore) Load() (AppSettings, error) {
 			needsSave = true // legacy plaintext — re-save will encrypt
 		}
 	}
-	// Default autoCheckUpdate to true if not present
+	// Default autoCheckUpdate to false — the update check phones home to
+	// GitHub/Gitee on a startup timer and stays opt-in; the About-page
+	// manual check works regardless.
 	if settings.AutoCheckUpdate == nil {
-		settings.AutoCheckUpdate = boolPtr(true)
+		settings.AutoCheckUpdate = boolPtr(false)
 		needsSave = true
 	}
 	// Default updateSource to "auto" if not present
@@ -338,7 +340,9 @@ func defaultSettings() AppSettings {
 		},
 		AI:              defaultAISettings(),
 		Keyboard:        defaultKeyboard(),
-		AutoCheckUpdate: boolPtr(true),
+		// Opt-in, matching the missing-field backfill: the startup update
+		// check phones home to GitHub/Gitee and must not run uninvited.
+		AutoCheckUpdate: boolPtr(false),
 		UpdateSource:    strPtr("auto"),
 		CloseTabPrompt:  boolPtr(true),
 		CloseAppPrompt:  boolPtr(true),

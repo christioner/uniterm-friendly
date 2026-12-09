@@ -727,6 +727,7 @@
                 </div>
               </div>
               <div class="repo-actions">
+                <el-button @click="syncStore.showHistory = true">{{ t('settings.syncHistory') }}</el-button>
                 <el-button @click="syncStore.showChangePassword = true">{{ t('settings.syncChangePassword') }}</el-button>
                 <el-button @click="syncStore.showDeleteRepo = true">{{ t('settings.syncDeleteRepo') }}</el-button>
               </div>
@@ -1206,6 +1207,7 @@
     <EditRepoDialog />
     <ChangePasswordDialog />
     <DeleteRepoDialog />
+    <SyncHistoryDialog />
     <CustomThemeEditor v-model="themeEditorVisible" :source-theme-id="themeEditorSourceId" />
 
     <!-- Config dialogs -->
@@ -1288,6 +1290,7 @@ import AddRepoDialog from './AddRepoDialog.vue'
 import EditRepoDialog from './EditRepoDialog.vue'
 import ChangePasswordDialog from './ChangePasswordDialog.vue'
 import DeleteRepoDialog from './DeleteRepoDialog.vue'
+import SyncHistoryDialog from './SyncHistoryDialog.vue'
 import CustomThemeEditor from './CustomThemeEditor.vue'
 import DataDirDialog from './DataDirDialog.vue'
 import IdentityEditDialog from './IdentityEditDialog.vue'

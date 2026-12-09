@@ -103,6 +103,8 @@
       :visible="suggestions.state.value.visible"
       :items="suggestions.state.value.items"
       :selected-index="suggestions.state.value.selectedIndex"
+      :filter-text="suggestions.state.value.filter"
+      :pool-total="pool.accounts.length"
       :cursor-x="terminalInput?.cursorPixelPos.value.x ?? 0"
       :cursor-y="terminalInput?.cursorPixelPos.value.y ?? 0"
       @select="(idx: number) => applySuggestion(suggestions.state.value.items[idx])"
@@ -1039,6 +1041,39 @@ function handleTerminalKey(e: KeyboardEvent): boolean {
       suggestions.selectPrev()
       return false
     }
+    if (isPasswordSuggestionContext()) {
+      // Type-to-filter on the password quick picks: printable keys refine the
+      // account list instead of reaching the echo-off remote prompt. Enter
+      // fills the highlighted account; Escape clears the filter first, then
+      // closes the picks so the password can be typed by hand. IME composition
+      // is left alone — the composed text arrives via onData and is filtered
+      // there.
+      if (e.isComposing) {
+        return true
+      }
+      if (e.key === 'Backspace') {
+        e.preventDefault()
+        suggestions.passwordPoolBackspace()
+        return false
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        const selected = suggestions.getSelectedItem()
+        if (selected) applySuggestion(selected)
+        return false
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        suggestions.passwordPoolEscape()
+        return false
+      }
+      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault()
+        suggestions.passwordPoolFilterInput(e.key)
+        return false
+      }
+      return true
+    }
     if (e.key === 'Tab') {
       const selected = suggestions.getSelectedItem()
       if (selected) {
@@ -1244,6 +1279,28 @@ onMounted(() => {
         terminalInput.handleInput(data)
 
         // When suggestions are visible, intercept certain keys synchronously
+        if (suggestions.isVisible() && isPasswordSuggestionContext()) {
+          // Password quick picks: any input that reached onData (paste, IME
+          // commit) refines the filter instead of reaching the echo-off
+          // remote prompt. Enter/Tab fill; Escape clears the filter, then
+          // closes for manual entry.
+          if (data === '\t' || data === '\r' || data === '\n') {
+            const selected = suggestions.getSelectedItem()
+            if (selected) applySuggestion(selected)
+            return
+          }
+          if (data === '\x1b') {
+            suggestions.passwordPoolEscape()
+            return
+          }
+          if (data === '\x7f') {
+            suggestions.passwordPoolBackspace()
+            return
+          }
+          const printable = [...data].filter(c => c >= ' ' && c !== '\x7f').join('')
+          if (printable) suggestions.passwordPoolFilterInput(printable)
+          return
+        }
         if (suggestions.isVisible()) {
           if (data === '\t') {
             const selected = suggestions.getSelectedItem()

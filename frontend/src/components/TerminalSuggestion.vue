@@ -3,16 +3,27 @@
     ref="popupRef"
     v-show="visible"
     class="terminal-suggestion-popup"
+    :class="{ 'password-mode': isPasswordList }"
     :style="popupStyle"
   >
+    <!-- Password quick picks: filter header -->
+    <div v-if="isPasswordList" class="pool-header">
+      <Search :size="'0.7rem'" />
+      <span v-if="filterText" class="pool-filter-text">{{ filterText }}<span class="pool-caret" /></span>
+      <span v-else class="pool-placeholder">{{ t('passwordPool.filterHint') }}</span>
+      <span v-if="filterText && poolTotal" class="pool-count">{{ matchedAccountCount }}/{{ poolTotal }}</span>
+    </div>
+    <div v-if="isPasswordList && filterText && matchedAccountCount === 0" class="pool-empty">
+      {{ t('passwordPool.noMatch') }}
+    </div>
     <!-- Scrollable history list -->
     <div class="history-list" ref="historyListRef">
       <div
         v-for="{ item, index } in historyItemsWithIndex"
-        :key="item.id"
+        :key="item.id ?? item.value"
         :ref="(el) => setItemRef(el as HTMLElement, index)"
         class="suggestion-item"
-        :class="{ selected: index === selectedIndex }"
+        :class="{ selected: index === selectedIndex, 'pool-manage': item.value === '__manage' }"
         @click="onSelect(index)"
         @mouseenter="onHover(index)"
       >
@@ -21,9 +32,13 @@
           <el-icon v-else-if="item.type === 'history'"><Clock :size="'0.75rem'" /></el-icon>
           <el-icon v-else-if="item.type === 'password'"><KeyRound :size="'0.75rem'" /></el-icon>
         </span>
-        <span v-if="item.type === 'password'" class="suggestion-label">
-          <span class="qc-name">{{ item.label }}</span>
-          <span v-if="item.username" class="qc-cmd">{{ item.username }}</span>
+        <span v-if="item.type === 'password'" class="suggestion-label pool-label">
+          <span class="qc-name">
+            <template v-for="(char, charIdx) in item.label" :key="charIdx">
+              <span :class="{ 'match-char': item.matchIndices?.includes(charIdx) }">{{ char }}</span>
+            </template>
+          </span>
+          <span v-if="item.username" class="pool-username">{{ item.username }}</span>
         </span>
         <span v-else-if="item.type === 'quick-command' && item.label !== item.value" class="suggestion-label">
           <span class="qc-name">
@@ -62,13 +77,18 @@
       </span>
       <span class="suggestion-label">{{ aiItemWithIndex.item.label }}</span>
     </div>
+    <!-- Password quick picks: keybinding hint -->
+    <div v-if="isPasswordList" class="pool-hint">{{ t('passwordPool.pickerHint') }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { Trash2, Clock, Zap, Sparkles, KeyRound } from '@lucide/vue'
+import { Trash2, Clock, Zap, Sparkles, KeyRound, Search } from '@lucide/vue'
+import { useI18n } from '../i18n'
 import type { SuggestionItem } from '../composables/useSuggestions'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   visible: boolean
@@ -76,6 +96,8 @@ const props = defineProps<{
   selectedIndex: number
   cursorX: number
   cursorY: number
+  filterText?: string
+  poolTotal?: number
 }>()
 
 const emit = defineEmits<{
@@ -180,6 +202,11 @@ const historyItemsWithIndex = computed(() => {
   })
   return result
 })
+
+const isPasswordList = computed(() => props.items.some(item => item.type === 'password'))
+const matchedAccountCount = computed(() =>
+  props.items.filter(item => item.type === 'password' && item.value !== '__manage').length
+)
 
 const aiItemWithIndex = computed(() => {
   const index = props.items.findIndex(item => item.type === 'ai-preview' || item.type === 'ai-result')
@@ -372,5 +399,100 @@ function onRemove(id: string) {
 .history-list::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border-radius: 0.1875rem;
+}
+
+/* --- Password quick picks --- */
+
+.terminal-suggestion-popup.password-mode {
+  min-width: 18rem;
+  max-height: 17rem;
+}
+
+.pool-header {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.pool-filter-text {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-caret {
+  display: inline-block;
+  width: 1px;
+  height: 0.8em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: poolCaretBlink 1s step-end infinite;
+}
+
+@keyframes poolCaretBlink {
+  50% { opacity: 0; }
+}
+
+.pool-placeholder {
+  color: var(--text-muted);
+}
+
+.pool-count {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.pool-empty {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pool-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.pool-label .qc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-username {
+  margin-left: auto;
+  flex-shrink: 0;
+  max-width: 45%;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-item.pool-manage {
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.pool-hint {
+  padding: 0.25rem 0.75rem 0.375rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  user-select: none;
+  flex-shrink: 0;
 }
 </style>

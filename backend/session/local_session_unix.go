@@ -121,6 +121,11 @@ func (s *LocalSession) Connect(config ConnectionConfig) error {
 
 	s.cmd = exec.Command(shell, loginShellArgs(shell)...)
 	s.cmd.Env = ensureTerminalEnv(os.Environ())
+	// Connection-level proxy selection: inject the standard proxy variables
+	// so the shell's child processes route public traffic (see proxy.go).
+	if config.Proxy != nil {
+		s.cmd.Env = append(s.cmd.Env, proxyEnvEntries(config.Proxy)...)
+	}
 	s.cmd.Dir = workDir
 
 	ptyFile, err := pty.Start(s.cmd)

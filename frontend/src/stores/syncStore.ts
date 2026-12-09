@@ -10,6 +10,8 @@ import {
   SyncConfigureRepo,
   SyncChangePassword,
   SyncDeleteRepo,
+  SyncListVersions,
+  SyncRestoreVersion,
 } from '../../bindings/github.com/ys-ll/uniterm/app'
 import { Events } from '@wailsio/runtime'
 import { SyncConfig } from '../../bindings/github.com/ys-ll/uniterm/backend/sync/models'
@@ -36,9 +38,23 @@ export interface SyncResult {
   conflict?: SyncConflict
 }
 
+export interface SyncVersion {
+  hash: string
+  shortHash: string
+  commitTime: string
+  message: string
+  filesChanged?: string[]
+  requiresOldPassword: boolean
+  isCurrent: boolean
+}
+
 export interface SyncConflict {
   localTime: string
   remoteTime: string
+  /** "attach" means a first-time repository binding, not a normal sync conflict. */
+  kind?: string
+  /** Files edited on both sides with different content — the actual conflict points. */
+  files?: string[]
 }
 
 export const useSyncStore = defineStore('sync', () => {
@@ -62,6 +78,10 @@ export const useSyncStore = defineStore('sync', () => {
   const showEditRepo = ref(false)
   const showChangePassword = ref(false)
   const showDeleteRepo = ref(false)
+  const showHistory = ref(false)
+  const versions = ref<SyncVersion[]>([])
+  const versionsLoading = ref(false)
+  const nextVersionCursor = ref('')
 
   async function loadConfig() {
     try {
@@ -106,9 +126,13 @@ export const useSyncStore = defineStore('sync', () => {
       if (direction === 3) {
         conflict.value = result.conflict
           ? { localTime: result.conflict.localTime ?? (result.conflict as any).LocalTime ?? '',
-              remoteTime: result.conflict.remoteTime ?? (result.conflict as any).RemoteTime ?? '' }
+              remoteTime: result.conflict.remoteTime ?? (result.conflict as any).RemoteTime ?? '',
+              kind: (result.conflict as any).kind ?? (result.conflict as any).Kind ?? '',
+              files: result.conflict.files ?? (result.conflict as any).Files ?? [] }
           : (result as any).Conflict
-            ? { localTime: (result as any).Conflict.LocalTime ?? '', remoteTime: (result as any).Conflict.RemoteTime ?? '' }
+            ? { localTime: (result as any).Conflict.LocalTime ?? '', remoteTime: (result as any).Conflict.RemoteTime ?? '',
+                kind: (result as any).Conflict.Kind ?? '',
+                files: (result as any).Conflict.Files ?? [] }
             : null
       } else {
         conflict.value = null
@@ -169,10 +193,14 @@ export const useSyncStore = defineStore('sync', () => {
       if (direction === 3) {
         conflict.value = result.conflict
           ? { localTime: result.conflict.localTime ?? (result.conflict as any).LocalTime ?? '',
-              remoteTime: result.conflict.remoteTime ?? (result.conflict as any).RemoteTime ?? '' }
+              remoteTime: result.conflict.remoteTime ?? (result.conflict as any).RemoteTime ?? '',
+              kind: (result.conflict as any).kind ?? (result.conflict as any).Kind ?? '',
+              files: result.conflict.files ?? (result.conflict as any).Files ?? [] }
           : (result as any).Conflict
-            ? { localTime: (result as any).Conflict.LocalTime ?? '', remoteTime: (result as any).Conflict.RemoteTime ?? '' }
-            : { localTime: '', remoteTime: '' }
+            ? { localTime: (result as any).Conflict.LocalTime ?? '', remoteTime: (result as any).Conflict.RemoteTime ?? '',
+                kind: (result as any).Conflict.Kind ?? '',
+                files: (result as any).Conflict.Files ?? [] }
+            : { localTime: '', remoteTime: '', kind: '', files: [] }
       }
       return {
         direction,
@@ -180,6 +208,39 @@ export const useSyncStore = defineStore('sync', () => {
       }
     } catch (e: any) {
       throw e
+    } finally {
+      syncing.value = false
+    }
+  }
+
+  async function loadVersions(reset = false): Promise<void> {
+    if (versionsLoading.value) return
+    versionsLoading.value = true
+    try {
+      const page = await SyncListVersions(30, reset ? '' : nextVersionCursor.value)
+      const incoming = (page.versions ?? []) as SyncVersion[]
+      versions.value = reset ? incoming : [...versions.value, ...incoming]
+      nextVersionCursor.value = page.nextBeforeHash ?? ''
+    } finally {
+      versionsLoading.value = false
+    }
+  }
+
+  async function restoreVersion(hash: string, oldPassword = ''): Promise<SyncResult | null> {
+    syncing.value = true
+    try {
+      const result = await SyncRestoreVersion(hash, oldPassword)
+      lastResult.value = result.message ?? (result as any).Message ?? ''
+      await loadConfig()
+      versions.value = []
+      nextVersionCursor.value = ''
+      return {
+        direction: result.direction ?? (result as any).Direction ?? 0,
+        message: result.message ?? (result as any).Message ?? '',
+      }
+    } catch (e: any) {
+      lastResult.value = backendErrorText(e)
+      return null
     } finally {
       syncing.value = false
     }
@@ -214,10 +275,12 @@ export const useSyncStore = defineStore('sync', () => {
 
   // Listen for conflict events from auto-sync
   unsubSyncConflict?.()
-  unsubSyncConflict =Events.On('sync:conflict', (ev) => { const data: SyncConflict = ev.data; 
+  unsubSyncConflict =Events.On('sync:conflict', (ev) => { const data: SyncConflict = ev.data;
     conflict.value = {
       localTime: data.localTime ?? (data as any).LocalTime ?? '',
       remoteTime: data.remoteTime ?? (data as any).RemoteTime ?? '',
+      kind: data.kind ?? (data as any).Kind ?? '',
+      files: data.files ?? (data as any).Files ?? [],
     }
    })
 
@@ -244,6 +307,10 @@ export const useSyncStore = defineStore('sync', () => {
     showEditRepo,
     showChangePassword,
     showDeleteRepo,
+    showHistory,
+    versions,
+    versionsLoading,
+    nextVersionCursor,
     loadConfig,
     saveConfig,
     doSync,
@@ -252,6 +319,8 @@ export const useSyncStore = defineStore('sync', () => {
     configureRepo,
     changePassword,
     deleteRepo,
+    loadVersions,
+    restoreVersion,
     formatSyncTime,
     dispose
   }

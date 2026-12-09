@@ -975,7 +975,10 @@ const TUNNEL_UNSUPPORTED = ['spice', 'mosh', 'local', 'wsl', 'serial', 'containe
 const showTunnel = computed(() =>
   !TUNNEL_UNSUPPORTED.includes(form.type)
 )
-const showProxy = computed(() => ['ssh', 'sftp', 'scp', 'monitor'].includes(form.type))
+// Proxy applies where uniTerm itself can influence the network path: SSH-family
+// first-hop dials, and local shells via injected proxy env vars (WSL inherits
+// them through WSLENV forwarding).
+const showProxy = computed(() => ['ssh', 'sftp', 'scp', 'monitor', 'local'].includes(form.type))
 const showAdvancedToggle = computed(() =>
   showTunnel.value || form.type === 'ssh' || form.type === 'sftp' || form.type === 'scp' || form.type === 'telnet' || form.type === 'mosh' || form.type === 'local' || form.type === 'wsl' || form.type === 'serial' || form.type === 'ftp' || form.type === 'database'
 )

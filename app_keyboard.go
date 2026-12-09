@@ -41,5 +41,11 @@ func (a *App) SaveKeyboardSettings(kb map[string]store.KeyBinding) error {
 	if a.keyboardStore == nil {
 		return errors.New("keyboard store not initialized")
 	}
-	return a.keyboardStore.Save(kb)
+	if err := a.keyboardStore.Save(kb); err != nil {
+		return err
+	}
+	// keyboard.json is a synced file — shortcut edits must trigger auto-sync
+	// like the other synced stores do.
+	a.triggerAutoSync()
+	return nil
 }

@@ -188,6 +188,16 @@ func (s *LocalSession) Connect(config ConnectionConfig) error {
 		clinkProfile = ensureClinkProfile()
 	}
 
+	// Connection-level proxy selection on a local shell cannot act at the
+	// dial layer (the shell's child processes dial for themselves); the
+	// standard HTTP(S)_PROXY / ALL_PROXY variables are the contract that
+	// routes their public traffic through the selected proxy. No selection →
+	// nothing injected.
+	var proxyEnv []string
+	if config.Proxy != nil {
+		proxyEnv = proxyEnvEntries(config.Proxy)
+	}
+
 	// Determine working directory: use config.Cwd if set, otherwise user home.
 	workDir := config.Cwd
 	if workDir == "" {
@@ -217,7 +227,12 @@ func (s *LocalSession) Connect(config ConnectionConfig) error {
 			commandLine = wslCommandLine(distro)
 			cmd = exec.Command("wsl.exe", "-d", distro)
 		}
-		cmd.Env = os.Environ()
+		// Env vars do not cross into the distro on their own — WSLENV
+		// forwards the injected proxy variables from Windows to Linux.
+		cmd.Env = append(os.Environ(), proxyEnv...)
+		if len(proxyEnv) > 0 {
+			cmd.Env = append(cmd.Env, "WSLENV="+wslenvForward(os.Getenv("WSLENV")))
+		}
 	} else if clinkExe != "" {
 		// Tabby-style clink injection: cmd.exe /k <clink> inject --profile
 		// <dir>, started through ConPTY (clink's DLL injection needs the
@@ -225,22 +240,26 @@ func (s *LocalSession) Connect(config ConnectionConfig) error {
 		// plain cmd instead).
 		commandLine = buildClinkCommandLine(clinkExe, clinkProfile)
 		cmd = exec.Command("cmd.exe")
-		cmd.Env = append(os.Environ(), clinkEnv...)
+		cmd.Env = append(os.Environ(), append(clinkEnv, proxyEnv...)...)
 	} else {
 		commandLine = buildCommandLine(shell)
 		lowerShell := strings.ToLower(shell)
 		if strings.Contains(lowerShell, "bash") {
 			if strings.Contains(lowerShell, "system32") || strings.Contains(lowerShell, "wsl") {
+				// WSL bash.exe — same Win→WSL forwarding rule as wsl.exe.
 				cmd = exec.Command(shell)
-				cmd.Env = os.Environ()
+				cmd.Env = append(os.Environ(), proxyEnv...)
+				if len(proxyEnv) > 0 {
+					cmd.Env = append(cmd.Env, "WSLENV="+wslenvForward(os.Getenv("WSLENV")))
+				}
 			} else {
 				cmd = exec.Command(shell, "--login", "-i")
-				cmd.Env = append(os.Environ(), "TERM=xterm-256color")
+				cmd.Env = append(os.Environ(), append([]string{"TERM=xterm-256color"}, proxyEnv...)...)
 				isMSYSBash = true
 			}
 		} else {
 			cmd = exec.Command(shell)
-			cmd.Env = os.Environ()
+			cmd.Env = append(os.Environ(), proxyEnv...)
 		}
 	}
 
@@ -258,7 +277,7 @@ func (s *LocalSession) Connect(config ConnectionConfig) error {
 		tp, err := startElevatedPty(localPtySpawn{
 			CommandLine: commandLine,
 			WorkDir:     workDir,
-			Env:         clinkEnv,
+			Env:         append(append([]string{}, clinkEnv...), proxyEnv...),
 			Cols:        cols,
 			Rows:        rows,
 		})
@@ -287,6 +306,7 @@ func (s *LocalSession) Connect(config ConnectionConfig) error {
 		if len(clinkEnv) > 0 {
 			env = append(env, clinkEnv...)
 		}
+		env = append(env, proxyEnv...)
 		c, err := conpty.Start(commandLine, conpty.ConPtyDimensions(cols, rows), conpty.ConPtyWorkDir(workDir), conpty.ConPtyEnv(env))
 		if err == nil {
 			s.cpty = c

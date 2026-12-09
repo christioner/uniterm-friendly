@@ -64,7 +64,14 @@ func (a *App) SavePasswordAccount(acct store.PasswordAccount) error {
 	if !found {
 		data.Accounts = append(data.Accounts, acct)
 	}
-	return a.passwordPoolStore.Save(data)
+	if err := a.passwordPoolStore.Save(data); err != nil {
+		return err
+	}
+	// passwords.json is in the sync whitelist — pool edits must trigger the
+	// same auto-sync as connection/quick-command saves, or the pool only ever
+	// syncs as a passenger of unrelated changes.
+	a.triggerAutoSync()
+	return nil
 }
 
 // DeletePasswordAccount removes an account by ID.
@@ -83,7 +90,11 @@ func (a *App) DeletePasswordAccount(id string) error {
 		}
 	}
 	data.Accounts = out
-	return a.passwordPoolStore.Save(data)
+	if err := a.passwordPoolStore.Save(data); err != nil {
+		return err
+	}
+	a.triggerAutoSync()
+	return nil
 }
 
 // GetPasswordAccountPassword returns the decrypted plaintext password for an

@@ -35,6 +35,8 @@ export interface SuggestionsState {
   items: SuggestionItem[]
   selectedIndex: number
   loading: boolean
+  // Password-pool quick-pick filter text (empty outside the picker).
+  filter: string
 }
 
 const MAX_HISTORY = 500
@@ -56,6 +58,7 @@ export function useSuggestions() {
     items: [],
     selectedIndex: -1,
     loading: false,
+    filter: '',
   })
 
   // If user presses Escape, suppress suggestions until next command (Enter)
@@ -358,6 +361,7 @@ export function useSuggestions() {
     if (!token || suppressedUntilNextCommand) {
       state.value.visible = false
       state.value.items = []
+      state.value.filter = ''
       return
     }
     debounceTimer = setTimeout(async () => {
@@ -380,21 +384,85 @@ export function useSuggestions() {
   }
 
   // Show password-pool quick picks at the cursor (invoked when the terminal
-  // enters echo-off password mode). Each account maps to a pickable item whose
-  // value is the account id, with a trailing entry that opens the manager.
-  function showPasswordPool(accounts: PasswordAccount[]) {
-    const items: SuggestionItem[] = accounts.map(a => ({
+  // enters echo-off password mode). Accounts are type-to-filterable: the
+  // caller feeds printable keys into passwordPoolFilterInput while the picker
+  // is open, and each account maps to a pickable item whose value is the
+  // account id. A trailing entry opens the manager.
+  let poolAccounts: PasswordAccount[] = []
+
+  function rebuildPasswordPoolItems() {
+    const query = state.value.filter.trim().toLowerCase()
+    let accountItems: SuggestionItem[] = poolAccounts.map(a => ({
       type: 'password',
       label: a.name,
       value: a.id,
       description: t('passwordPool.title'),
       username: a.username || '',
     }))
+    if (query) {
+      accountItems = accountItems.filter(item => {
+        const account = poolAccounts.find(a => a.id === item.value)
+        if (!account) return false
+        const name = account.name.toLowerCase()
+        const idx = name.indexOf(query)
+        if (idx >= 0) {
+          item.matchIndices = Array.from({ length: query.length }, (_, i) => idx + i)
+          return true
+        }
+        if ((account.username || '').toLowerCase().includes(query)) return true
+        if ((account.notes || '').toLowerCase().includes(query)) return true
+        // Fuzzy subsequence on the name as a fallback (letters typed in order).
+        const fuzzy = getFuzzyMatchIndices(account.name, query)
+        if (fuzzy.length === query.length) {
+          item.matchIndices = fuzzy
+          return true
+        }
+        return false
+      })
+    }
+    const items: SuggestionItem[] = [...accountItems]
     items.push({ type: 'password', label: t('passwordPool.manage'), value: '__manage', description: '' })
     state.value.items = items
-    state.value.selectedIndex = accounts.length > 0 ? 0 : -1
-    state.value.visible = items.length > 0
+    state.value.selectedIndex = accountItems.length > 0 ? 0 : -1
+    state.value.visible = true
     state.value.loading = false
+  }
+
+  function showPasswordPool(accounts: PasswordAccount[]) {
+    poolAccounts = accounts
+    state.value.filter = ''
+    rebuildPasswordPoolItems()
+  }
+
+  // Type-to-filter for the password quick picks. Printable keystrokes are
+  // intercepted by the terminal before they reach the (echo-off) remote
+  // prompt; multi-char input covers paste and IME commits.
+  function passwordPoolFilterInput(text: string) {
+    if (!isPasswordPoolContext()) return
+    state.value.filter += text
+    rebuildPasswordPoolItems()
+  }
+
+  function passwordPoolBackspace() {
+    if (!isPasswordPoolContext() || !state.value.filter) return
+    state.value.filter = state.value.filter.slice(0, -1)
+    rebuildPasswordPoolItems()
+  }
+
+  // Escape: clear the filter first, close (→ manual password entry) on the
+  // next press.
+  function passwordPoolEscape() {
+    if (!isPasswordPoolContext()) return
+    if (state.value.filter) {
+      state.value.filter = ''
+      rebuildPasswordPoolItems()
+    } else {
+      close()
+    }
+  }
+
+  function isPasswordPoolContext(): boolean {
+    return state.value.items.some(i => i.type === 'password')
   }
 
   function selectNext() {
@@ -440,6 +508,7 @@ export function useSuggestions() {
     state.value.visible = false
     state.value.items = []
     state.value.selectedIndex = -1
+    state.value.filter = ''
   }
 
   function suppress() {
@@ -465,6 +534,9 @@ export function useSuggestions() {
     updateSuggestions,
     generateAISuggestion,
     showPasswordPool,
+    passwordPoolFilterInput,
+    passwordPoolBackspace,
+    passwordPoolEscape,
     selectNext,
     selectPrev,
     getSelectedItem,

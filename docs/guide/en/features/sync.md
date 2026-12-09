@@ -39,12 +39,15 @@ Encrypted synchronization of uniTerm settings through your own private Git repos
 1. Open Settings → Cloud Sync and click "Add Repository"
 2. Enter the repository URL, username (optional), and access token
 3. Set a **master password** (used to encrypt data; it is not uploaded to the repository)
-4. Click OK, and uniTerm will automatically complete the initial synchronization
+4. Click OK. uniTerm first inspects the repository:
+   - New repository: encrypts and uploads the current device configuration
+   - Existing repository with data: never overwrites the cloud automatically; choose "restore from the cloud" or explicitly choose "overwrite the cloud with this device"
 
 ::: warning Note
 - Keep your token and master password safe. The token is shown only once
 - The repository must be set to private, otherwise synchronized data will be publicly visible
 - When syncing across multiple devices, enter the same repository URL, token, and master password on each device
+- When attaching a new device to an existing repository, restoring from the cloud is recommended; local data is backed up before replacement
 :::
 
 ## Sync Operations
@@ -54,7 +57,11 @@ Encrypted synchronization of uniTerm settings through your own private Git repos
 Click the "Sync Now" button, and uniTerm will automatically compare local and remote differences:
 - **Local is newer → Push to remote** (upload)
 - **Remote is newer → Pull to local** (download)
+- **Both sides edited different files → Automatic merge**
+- **Both sides edited the same file → Choose which side to keep**
 - **No differences → Already up to date**
+
+Pushes are strict fast-forwards. If another device updates the repository during synchronization, the operation fails and asks you to sync again instead of silently overwriting the cloud.
 
 ### Auto Sync
 
@@ -78,10 +85,37 @@ Data that is NOT synchronized:
 
 ## Conflict Handling
 
-When multiple devices modify data simultaneously and the latest version is not pulled before pushing, conflicts may occur. uniTerm will show a conflict resolution dialog with two options:
+When multiple devices modify data and the latest version is not pulled before pushing, conflicts may occur. uniTerm shows a conflict resolution dialog:
 
-- **Use Local Data** — Use the current device's data as authoritative, overwriting the remote repository
-- **Use Remote Data** — Use the remote repository's data as authoritative, overwriting the current device
+- No side is preselected
+- **Use Remote Data** — Replace the current device with the remote repository snapshot
+- **Use Local Data** — Publish a new commit and overwrite the cloud content with this device's data
+- When attaching a new device to an existing repository, restoring from the cloud is strongly recommended; overwriting the cloud requires a second confirmation
+
+The repository default branch is detected automatically, including both `main` and `master` layouts commonly used by Gitee.
+
+### Local Backups
+
+uniTerm automatically backs up local synced files before:
+
+- First-time attachment replaces local data
+- Pulling remote updates
+- Resolving conflicts
+- Explicitly overwriting the cloud with this device
+
+Backups are stored under `sync-backups/` in the uniTerm sync configuration directory and the latest 20 are retained.
+
+## Version History & Restore
+
+Open Settings → Cloud Sync → Version History to browse synchronization commits:
+
+- See the time, short commit hash, changed files, and whether an old master password is required
+- "Restore to Cloud" creates a new commit on top of the latest head and applies the selected snapshot locally
+- Existing history is never reset or force-pushed
+- A local backup is created before restoring
+- Versions from an older master-password era require the master password used at that time
+
+This feature uses standard Git commit history and works with GitHub, GitLab, and Gitee without provider-specific APIs.
 
 ## Encryption & Security
 

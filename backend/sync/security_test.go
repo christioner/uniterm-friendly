@@ -66,6 +66,7 @@ func initLocalRepoWithBareRemote(t *testing.T) (*SyncService, string) {
 		repoPath:    repoPath,
 		keychain:    NewKeychain(),
 		configStore: NewSyncConfigStore(configDir),
+		stateStore:  NewSyncStateStore(configDir),
 		ready:       make(chan struct{}),
 	}
 	close(s.ready)

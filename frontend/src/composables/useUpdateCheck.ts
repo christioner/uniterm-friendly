@@ -218,7 +218,8 @@ function initAutoCheck() {
     [() => settings.loaded, () => settings.settings.autoCheckUpdate],
     ([loaded, persisted]) => {
       if (!loaded) return
-      const enabled = persisted ?? true
+      // Auto check is opt-in (default off); undefined treats as off.
+      const enabled = persisted ?? false
       autoCheck.value = enabled
       const s = settings.settings.updateSource
       source.value = (s === 'github' || s === 'gitee' || s === 'auto') ? s : 'auto'

@@ -313,29 +313,34 @@ func DecryptConfigFiles(srcDir, destDir string, key []byte, ps PasswordStore) er
 	}
 
 	for _, name := range syncedFiles {
-		src := filepath.Join(srcDir, name)
-		dest := filepath.Join(destDir, name)
-		var err error
-		switch name {
-		case "connections.json":
-			err = decryptConnectionsFile(src, dest, key, ps)
-		case "ai.json":
-			err = decryptAIConfigFile(src, dest, key, ps)
-		case "identities.json":
-			err = decryptIdentitiesFile(src, dest, key, ps)
-		case "proxies.json":
-			err = decryptProxiesFile(src, dest, key, ps)
-		case "passwords.json":
-			err = decryptPasswordPoolFile(src, dest, key, ps)
-		default:
-			err = decryptGenericFile(src, dest, key)
-		}
-		if err != nil {
+		if err := decryptOneFile(name, filepath.Join(srcDir, name), filepath.Join(destDir, name), key, ps); err != nil {
 			return fmt.Errorf("decrypt %s: %w", name, err)
 		}
 	}
 
 	return nil
+}
+
+// decryptOneFile decrypts a single synced config file, dispatching to the
+// per-file normalizer. Shared by the full DecryptConfigFiles loop and the
+// merge path, which decrypts only the adopted files.
+func decryptOneFile(name, src, dest string, key []byte, ps PasswordStore) error {
+	var err error
+	switch name {
+	case "connections.json":
+		err = decryptConnectionsFile(src, dest, key, ps)
+	case "ai.json":
+		err = decryptAIConfigFile(src, dest, key, ps)
+	case "identities.json":
+		err = decryptIdentitiesFile(src, dest, key, ps)
+	case "proxies.json":
+		err = decryptProxiesFile(src, dest, key, ps)
+	case "passwords.json":
+		err = decryptPasswordPoolFile(src, dest, key, ps)
+	default:
+		err = decryptGenericFile(src, dest, key)
+	}
+	return err
 }
 
 func decryptConnectionsFile(src, dest string, key []byte, ps PasswordStore) error {

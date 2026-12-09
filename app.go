@@ -356,11 +356,15 @@ func (a *App) initStores(dataDir string, upgrade bool) {
 					a.emit("sync:conflict", map[string]interface{}{
 						"localTime":  result.Conflict.LocalTime.Format(time.RFC3339),
 						"remoteTime": result.Conflict.RemoteTime.Format(time.RFC3339),
+						"kind":       result.Conflict.Kind,
+
+						"files": result.Conflict.Files,
 					})
 				}
-				// Reload in-memory stores after a startup pull so the UI shows
-				// the freshly synced config without requiring a restart.
-				if err == nil && result.Direction == sync.SyncPull {
+				// Reload in-memory stores after a startup pull or auto-merge
+				// so the UI shows the freshly synced config without requiring
+				// a restart.
+				if err == nil && (result.Direction == sync.SyncPull || result.AppliedRemote) {
 					a.reloadStoresAfterSync()
 				}
 				a.emit("sync:completed")
@@ -1308,9 +1312,12 @@ func (a *App) triggerAutoSync() {
 			a.emit("sync:conflict", map[string]interface{}{
 				"localTime":  result.Conflict.LocalTime.Format(time.RFC3339),
 				"remoteTime": result.Conflict.RemoteTime.Format(time.RFC3339),
+				"kind":       result.Conflict.Kind,
+
+				"files": result.Conflict.Files,
 			})
 		}
-		if err == nil && result.Direction == sync.SyncPull {
+		if err == nil && (result.Direction == sync.SyncPull || result.AppliedRemote) {
 			a.reloadStoresAfterSync()
 		}
 		a.emit("sync:completed")
@@ -1370,9 +1377,12 @@ func (a *App) SyncNow() (*sync.SyncResult, error) {
 		a.emit("sync:conflict", map[string]interface{}{
 			"localTime":  result.Conflict.LocalTime.Format(time.RFC3339),
 			"remoteTime": result.Conflict.RemoteTime.Format(time.RFC3339),
+			"kind":       result.Conflict.Kind,
+
+			"files": result.Conflict.Files,
 		})
 	}
-	if result.Direction == sync.SyncPull {
+	if result.Direction == sync.SyncPull || result.AppliedRemote {
 		a.reloadStoresAfterSync()
 	}
 	a.emit("sync:completed")
@@ -1391,7 +1401,7 @@ func (a *App) SyncResolveConflict(useLocal bool) (*sync.SyncResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	if result.Direction == sync.SyncPull {
+	if result.Direction == sync.SyncPull || result.AppliedRemote {
 		a.reloadStoresAfterSync()
 	}
 	return result, nil
@@ -1444,6 +1454,34 @@ func (a *App) SyncVerifyPassword(password, username, token string) error {
 		return fmt.Errorf("sync service still initializing")
 	}
 	return a.syncService.VerifySyncPassword(password, username, token)
+}
+
+// SyncListVersions returns paged sync history metadata.
+func (a *App) SyncListVersions(limit int, beforeHash string) (*sync.SyncVersionPage, error) {
+	if a.syncService == nil {
+		return nil, fmt.Errorf("sync service not initialized")
+	}
+	if !a.waitSyncReady(time.Second) {
+		return nil, fmt.Errorf("sync service still initializing")
+	}
+	return a.syncService.ListVersions(limit, beforeHash)
+}
+
+// SyncRestoreVersion restores a historical sync snapshot to the cloud and
+// applies it locally through a new fast-forward commit.
+func (a *App) SyncRestoreVersion(versionHash, oldPassword string) (*sync.SyncResult, error) {
+	if a.syncService == nil {
+		return nil, fmt.Errorf("sync service not initialized")
+	}
+	if !a.waitSyncReady(time.Second) {
+		return nil, fmt.Errorf("sync service still initializing")
+	}
+	result, err := a.syncService.RestoreVersion(versionHash, oldPassword)
+	if err == nil {
+		a.reloadStoresAfterSync()
+		a.emit("sync:completed")
+	}
+	return result, err
 }
 
 // SyncDeleteRepo removes the sync repository configuration.

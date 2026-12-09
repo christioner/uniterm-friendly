@@ -359,7 +359,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
     activeModelId: 'model-default'
   },
   keyboard: { ...DEFAULT_KEYBOARD },
-  autoCheckUpdate: true,
+  // Auto update check is opt-in: the check hits api.github.com / gitee.com on
+  // a startup timer, which should not happen uninvited. Manual check on the
+  // About page always works.
+  autoCheckUpdate: false,
   updateSource: 'auto',
   closeTabPrompt: true,
   closeAppPrompt: true,
