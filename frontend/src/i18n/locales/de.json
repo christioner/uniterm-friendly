@@ -2754,5 +2754,22 @@
   "tmux.cmd.paneRight": "Feld rechts",
   "tmux.cmd.paneNext": "Nächstes Feld",
   "tmux.cmd.renameWindow": "Fenster umbenennen",
-  "tmux.cmd.renameSession": "Sitzung umbenennen"
+  "tmux.cmd.renameSession": "Sitzung umbenennen",
+  "conn.rustdeskMode": "Startmodus",
+  "conn.rustdeskModeExternal": "Externe RustDesk-App",
+  "conn.rustdeskModeWeb": "Eingebetteter Web-Client",
+  "conn.rustdeskWebUrl": "rclient-Web-URL",
+  "conn.rustdeskWebUrlHint": "URL einer selbst gehosteten rclient-Bereitstellung. Relay-Server und Key werden auf diesem Server konfiguriert.",
+  "conn.rustdeskWebUrlRequired": "Für den eingebetteten Web-Modus ist eine rclient-Web-URL erforderlich",
+  "conn.rustdeskRemoteId": "RustDesk-ID",
+  "conn.rustdeskUseLocal": "Installierte RustDesk-Einstellungen verwenden",
+  "conn.rustdeskImportLocal": "Lokale RustDesk-Einstellungen importieren",
+  "conn.rustdeskRendezvous": "ID / Rendezvous-Server",
+  "conn.rustdeskRelay": "Relay-Server",
+  "conn.rustdeskApi": "API-Server",
+  "conn.rustdeskKey": "Öffentlicher Schlüssel",
+  "conn.rustdeskNotInstalled": "RustDesk ist nicht im Standardpfad installiert.",
+  "conn.rustdeskImportSuccess": "Lokale RustDesk-Relay-Einstellungen importiert.",
+  "conn.rustdeskLaunchFailed": "RustDesk-Start fehlgeschlagen",
+  "sidebar.connectRustDesk": "RustDesk verbinden"
 }

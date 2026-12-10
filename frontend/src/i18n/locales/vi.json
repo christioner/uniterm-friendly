@@ -2754,5 +2754,22 @@
   "tmux.cmd.paneRight": "Khung phải",
   "tmux.cmd.paneNext": "Khung kế tiếp",
   "tmux.cmd.renameWindow": "Đổi tên cửa sổ",
-  "tmux.cmd.renameSession": "Đổi tên phiên"
+  "tmux.cmd.renameSession": "Đổi tên phiên",
+  "conn.rustdeskMode": "Chế độ khởi chạy",
+  "conn.rustdeskModeExternal": "Ứng dụng RustDesk ngoài",
+  "conn.rustdeskModeWeb": "Máy khách web tích hợp",
+  "conn.rustdeskWebUrl": "URL web rclient",
+  "conn.rustdeskWebUrlHint": "URL của bản triển khai rclient tự lưu trữ. Máy chủ chuyển tiếp và khóa được cấu hình trên máy chủ đó.",
+  "conn.rustdeskWebUrlRequired": "Cần có URL web rclient cho chế độ web tích hợp",
+  "conn.rustdeskRemoteId": "RustDesk ID",
+  "conn.rustdeskUseLocal": "Dùng cài đặt RustDesk đã cài đặt",
+  "conn.rustdeskImportLocal": "Nhập cài đặt RustDesk cục bộ",
+  "conn.rustdeskRendezvous": "ID / Máy chủ rendezvous",
+  "conn.rustdeskRelay": "Máy chủ relay",
+  "conn.rustdeskApi": "Máy chủ API",
+  "conn.rustdeskKey": "Khóa công khai",
+  "conn.rustdeskNotInstalled": "RustDesk chưa được cài đặt tại đường dẫn mặc định.",
+  "conn.rustdeskImportSuccess": "Đã nhập cài đặt relay RustDesk cục bộ.",
+  "conn.rustdeskLaunchFailed": "Không thể khởi chạy RustDesk",
+  "sidebar.connectRustDesk": "Kết nối RustDesk"
 }

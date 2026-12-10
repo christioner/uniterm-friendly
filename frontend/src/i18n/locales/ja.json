@@ -2754,5 +2754,22 @@
   "tmux.cmd.paneRight": "右のペイン",
   "tmux.cmd.paneNext": "次のペイン",
   "tmux.cmd.renameWindow": "ウィンドウ名を変更",
-  "tmux.cmd.renameSession": "セッション名を変更"
+  "tmux.cmd.renameSession": "セッション名を変更",
+  "conn.rustdeskMode": "起動方法",
+  "conn.rustdeskModeExternal": "外部 RustDesk アプリ",
+  "conn.rustdeskModeWeb": "組み込み Web クライアント",
+  "conn.rustdeskWebUrl": "rclient Web URL",
+  "conn.rustdeskWebUrlHint": "セルフホスト型 rclient の URL。中継サーバーと Key はそのサーバー側で設定します。",
+  "conn.rustdeskWebUrlRequired": "組み込み Web モードには rclient Web URL が必要です",
+  "conn.rustdeskRemoteId": "RustDesk ID",
+  "conn.rustdeskUseLocal": "インストール済み RustDesk の設定を使用",
+  "conn.rustdeskImportLocal": "ローカル RustDesk 設定をインポート",
+  "conn.rustdeskRendezvous": "ID / ランデブーサーバー",
+  "conn.rustdeskRelay": "中継サーバー",
+  "conn.rustdeskApi": "API サーバー",
+  "conn.rustdeskKey": "公開鍵 Key",
+  "conn.rustdeskNotInstalled": "既定の場所に RustDesk がインストールされていません。",
+  "conn.rustdeskImportSuccess": "ローカル RustDesk の中継設定をインポートしました。",
+  "conn.rustdeskLaunchFailed": "RustDesk の起動に失敗しました",
+  "sidebar.connectRustDesk": "RustDesk に接続"
 }

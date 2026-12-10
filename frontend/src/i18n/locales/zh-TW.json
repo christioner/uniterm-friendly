@@ -2758,5 +2758,22 @@
   "tmux.cmd.paneRight": "右面板",
   "tmux.cmd.paneNext": "下一面板",
   "tmux.cmd.renameWindow": "重新命名視窗",
-  "tmux.cmd.renameSession": "重新命名會話"
+  "tmux.cmd.renameSession": "重新命名會話",
+  "conn.rustdeskMode": "啟動方式",
+  "conn.rustdeskModeExternal": "外部 RustDesk 程式",
+  "conn.rustdeskModeWeb": "內嵌 Web 用戶端",
+  "conn.rustdeskWebUrl": "rclient Web 位址",
+  "conn.rustdeskWebUrlHint": "自行託管 rclient 的存取位址。中繼伺服器和 Key 於該伺服器端設定。",
+  "conn.rustdeskWebUrlRequired": "內嵌 Web 模式必須填寫 rclient Web 位址",
+  "conn.rustdeskRemoteId": "RustDesk ID",
+  "conn.rustdeskUseLocal": "使用本機已安裝的 RustDesk 設定",
+  "conn.rustdeskImportLocal": "匯入本機 RustDesk 設定",
+  "conn.rustdeskRendezvous": "ID / 註冊伺服器",
+  "conn.rustdeskRelay": "中繼伺服器",
+  "conn.rustdeskApi": "API 伺服器",
+  "conn.rustdeskKey": "公鑰 Key",
+  "conn.rustdeskNotInstalled": "預設路徑未安裝 RustDesk。",
+  "conn.rustdeskImportSuccess": "已匯入本機 RustDesk 中繼設定。",
+  "conn.rustdeskLaunchFailed": "啟動 RustDesk 失敗",
+  "sidebar.connectRustDesk": "連線 RustDesk"
 }

@@ -2754,5 +2754,22 @@
   "tmux.cmd.paneRight": "오른쪽 패인",
   "tmux.cmd.paneNext": "다음 패인",
   "tmux.cmd.renameWindow": "창 이름 변경",
-  "tmux.cmd.renameSession": "세션 이름 변경"
+  "tmux.cmd.renameSession": "세션 이름 변경",
+  "conn.rustdeskMode": "실행 방식",
+  "conn.rustdeskModeExternal": "외부 RustDesk 앱",
+  "conn.rustdeskModeWeb": "내장 웹 클라이언트",
+  "conn.rustdeskWebUrl": "rclient 웹 URL",
+  "conn.rustdeskWebUrlHint": "자체 호스팅 rclient의 URL입니다. 중계 서버와 Key는 해당 서버에서 구성됩니다.",
+  "conn.rustdeskWebUrlRequired": "내장 웹 모드에는 rclient 웹 URL이 필요합니다",
+  "conn.rustdeskRemoteId": "RustDesk ID",
+  "conn.rustdeskUseLocal": "설치된 RustDesk 설정 사용",
+  "conn.rustdeskImportLocal": "로컬 RustDesk 설정 가져오기",
+  "conn.rustdeskRendezvous": "ID / 랑데부 서버",
+  "conn.rustdeskRelay": "중계 서버",
+  "conn.rustdeskApi": "API 서버",
+  "conn.rustdeskKey": "공개 키",
+  "conn.rustdeskNotInstalled": "기본 경로에 RustDesk가 설치되어 있지 않습니다.",
+  "conn.rustdeskImportSuccess": "로컬 RustDesk 중계 설정을 가져왔습니다.",
+  "conn.rustdeskLaunchFailed": "RustDesk 시작 실패",
+  "sidebar.connectRustDesk": "RustDesk 연결"
 }

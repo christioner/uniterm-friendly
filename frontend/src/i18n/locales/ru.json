@@ -2754,5 +2754,22 @@
   "tmux.cmd.paneRight": "Панель правее",
   "tmux.cmd.paneNext": "Следующая панель",
   "tmux.cmd.renameWindow": "Переименовать окно",
-  "tmux.cmd.renameSession": "Переименовать сессию"
+  "tmux.cmd.renameSession": "Переименовать сессию",
+  "conn.rustdeskMode": "Режим запуска",
+  "conn.rustdeskModeExternal": "Внешнее приложение RustDesk",
+  "conn.rustdeskModeWeb": "Встроенный веб-клиент",
+  "conn.rustdeskWebUrl": "Веб-URL rclient",
+  "conn.rustdeskWebUrlHint": "URL собственного развёртывания rclient. Релей-сервер и ключ настраиваются на этом сервере.",
+  "conn.rustdeskWebUrlRequired": "Для встроенного веб-режима требуется веб-URL rclient",
+  "conn.rustdeskRemoteId": "RustDesk ID",
+  "conn.rustdeskUseLocal": "Использовать установленные настройки RustDesk",
+  "conn.rustdeskImportLocal": "Импортировать локальные настройки RustDesk",
+  "conn.rustdeskRendezvous": "ID / сервер регистрации",
+  "conn.rustdeskRelay": "Релей-сервер",
+  "conn.rustdeskApi": "API-сервер",
+  "conn.rustdeskKey": "Публичный ключ",
+  "conn.rustdeskNotInstalled": "RustDesk не установлен в пути по умолчанию.",
+  "conn.rustdeskImportSuccess": "Локальные релейные настройки RustDesk импортированы.",
+  "conn.rustdeskLaunchFailed": "Не удалось запустить RustDesk",
+  "sidebar.connectRustDesk": "Подключить RustDesk"
 }
