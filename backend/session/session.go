@@ -153,6 +153,12 @@ type ConnectionConfig struct {
 	// connection_type + performance flags sent by the webview client; the
 	// backend itself does not act on it.
 	RdpQuality string `json:"rdpQuality,omitempty"`
+	// RustDesk external client settings. Host stores the RustDesk remote ID.
+	RustDeskRendezvousServer string `json:"rustdeskRendezvousServer,omitempty"`
+	RustDeskRelayServer      string `json:"rustdeskRelayServer,omitempty"`
+	RustDeskAPIServer        string `json:"rustdeskApiServer,omitempty"`
+	RustDeskKey              string `json:"rustdeskKey,omitempty"`
+	RustDeskUseLocalConfig   bool   `json:"rustdeskUseLocalConfig,omitempty"`
 	// Local terminal shell path
 	ShellPath string `json:"shellPath,omitempty"`
 	// Extra command-line arguments appended to the local shell's launch

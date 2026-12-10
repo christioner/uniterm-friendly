@@ -2864,6 +2864,27 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 	})
 }
 
+// ReadLocalRustDeskConfig exposes the installed RustDesk client's relay
+// configuration to the connection form.
+func (a *App) ReadLocalRustDeskConfig() (platform.RustDeskLocalConfig, error) {
+	return platform.ReadLocalRustDeskConfig()
+}
+
+// LaunchRustDesk opens a saved RustDesk remote through the installed client.
+func (a *App) LaunchRustDesk(config session.ConnectionConfig) error {
+	if config.Type != "rustdesk" {
+		return fmt.Errorf("not a RustDesk connection")
+	}
+	return platform.LaunchRustDesk(platform.RustDeskOptions{
+		RemoteID:         config.Host,
+		RendezvousServer: config.RustDeskRendezvousServer,
+		RelayServer:      config.RustDeskRelayServer,
+		APIServer:        config.RustDeskAPIServer,
+		Key:              config.RustDeskKey,
+		UseLocalConfig:   config.RustDeskUseLocalConfig,
+	})
+}
+
 type DataDirInfo struct {
 	DataDir  string `json:"dataDir"`
 	Type     string `json:"type"`

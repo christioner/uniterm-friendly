@@ -9,7 +9,7 @@
 // The generic terminal path (ssh/telnet/mosh/local/wsl/tcp/serial) is genuinely
 // different — it must wait for the real xterm size before SessionStart — so it
 // stays in App.vue and is handed in per call via `connectTerminal`.
-import { CreateSession, RecordRecentConnection, LaunchMstsc } from '../../bindings/github.com/ys-ll/uniterm/app'
+import { CreateSession, RecordRecentConnection, LaunchMstsc, LaunchRustDesk } from '../../bindings/github.com/ys-ll/uniterm/app'
 import { useConnectionStore } from '../stores/connectionStore'
 import { usePanelStore } from '../stores/panelStore'
 import { useTabStore } from '../stores/tabStore'
@@ -88,6 +88,21 @@ export async function launchConnection(config: ConnectionConfig, opts: LaunchOpt
       await LaunchMstsc(ready)
     } catch (e) {
       msg.error(`${t('conn.rdpLaunchFailed')}: ${(e as any)?.message || String(e)}`)
+    }
+    return
+  }
+
+  // RustDesk is delegated to the installed external RustDesk client because
+  // its relay/ID protocol is not implemented as an in-app tab session.
+  if (config.type === 'rustdesk') {
+    if (!windowsHost) {
+      msg.error(t('conn.rustdeskNotInstalled'))
+      return
+    }
+    try {
+      await LaunchRustDesk(config)
+    } catch (e) {
+      msg.error(`${t('conn.rustdeskLaunchFailed')}: ${(e as any)?.message || String(e)}`)
     }
     return
   }

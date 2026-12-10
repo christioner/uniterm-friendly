@@ -138,7 +138,7 @@
                 <el-input v-model="form.redisMasterName" placeholder="mymaster" />
               </el-form-item>
             </template>
-            <el-form-item :label="form.type === 's3' ? 'Endpoint' : form.type === 'webdav' || form.type === 'web' ? 'URL' : t('conn.host')" :required="form.type !== 'web'" v-if="!isSqliteDb && form.type !== 'local' && form.type !== 'wsl' && form.type !== 'local-file' && form.type !== 'wsl-file' && form.type !== 'serial' && form.type !== 'k8s' && form.type !== 'container' && !isRedisSentinel">
+            <el-form-item :label="form.type === 's3' ? 'Endpoint' : form.type === 'webdav' || form.type === 'web' ? 'URL' : t('conn.host')" :required="form.type !== 'web'" v-if="!isSqliteDb && form.type !== 'local' && form.type !== 'wsl' && form.type !== 'local-file' && form.type !== 'wsl-file' && form.type !== 'serial' && form.type !== 'k8s' && form.type !== 'container' && form.type !== 'rustdesk' && !isRedisSentinel">
               <div class="host-port-row">
                 <el-input ref="hostInputRef" v-model="form.host" class="host-input" :class="{ 'host-input-full': form.type === 's3' || form.type === 'webdav' || form.type === 'web' }" :placeholder="form.type === 's3' ? 'e.g. https://s3.amazonaws.com' : form.type === 'webdav' ? 'https://dav.example.com/dav/' : form.type === 'web' ? t('conn.webUrlPlaceholder') : t('conn.hostPlaceholder')" />
                 <template v-if="form.type !== 's3' && form.type !== 'webdav' && form.type !== 'web'">
@@ -556,6 +556,31 @@
                   <el-switch v-model="form.x11Forwarding" />
                   <span v-if="x11HintKey" class="field-hint hint-after-switch">{{ t(x11HintKey) }}</span>
                 </el-form-item>
+                <template v-if="form.type === 'rustdesk'">
+                  <el-form-item :label="t('conn.rustdeskRemoteId')" required>
+                    <el-input v-model="form.host" placeholder="e.g. 1353278376" />
+                  </el-form-item>
+                  <el-form-item :label="t('conn.rustdeskUseLocal')">
+                    <el-switch v-model="form.rustdeskUseLocalConfig" />
+                    <el-button size="small" style="margin-left: 0.5rem" @click="importLocalRustDeskConfig">
+                      {{ t('conn.rustdeskImportLocal') }}
+                    </el-button>
+                  </el-form-item>
+                  <template v-if="!form.rustdeskUseLocalConfig">
+                    <el-form-item :label="t('conn.rustdeskRendezvous')">
+                      <el-input v-model="form.rustdeskRendezvousServer" placeholder="host:22116" />
+                    </el-form-item>
+                    <el-form-item :label="t('conn.rustdeskRelay')">
+                      <el-input v-model="form.rustdeskRelayServer" placeholder="host:22117" />
+                    </el-form-item>
+                    <el-form-item :label="t('conn.rustdeskApi')">
+                      <el-input v-model="form.rustdeskApiServer" placeholder="https://api.example.com" />
+                    </el-form-item>
+                    <el-form-item :label="t('conn.rustdeskKey')">
+                      <el-input v-model="form.rustdeskKey" type="password" show-password />
+                    </el-form-item>
+                  </template>
+                </template>
                 <template v-if="form.type === 'rdp'">
                   <el-form-item v-if="isWindows" :label="t('conn.rdpMode')">
                     <el-select v-model="form.rdpMode" style="width: 100%">
@@ -923,7 +948,7 @@ import { useIdentityStore } from '../stores/identityStore'
 import { useProxyStore } from '../stores/proxyStore'
 import { useI18n } from '../i18n'
 import type { ConnectionConfig, PostLoginExpectStep, SSHAlgoConfig } from '../types/session'
-import { OpenFileDialog, OpenFileDialogFiltered, OpenPrivateKeyFile, OpenKubeconfigFile, GetPlatform, ListSerialPorts, TestConnection, GetDefaultSSHKeyPaths } from '../../bindings/github.com/ys-ll/uniterm/app'
+import { OpenFileDialog, OpenFileDialogFiltered, OpenPrivateKeyFile, OpenKubeconfigFile, GetPlatform, ListSerialPorts, TestConnection, GetDefaultSSHKeyPaths, ReadLocalRustDeskConfig } from '../../bindings/github.com/ys-ll/uniterm/app'
 import { ElInput } from 'element-plus'
 import { msg } from '../services/message'
 import { Plus, Trash2, ChevronDown, ChevronRight, ChevronUp, FolderOpen, Eye, EyeOff, RefreshCw, CircleCheck, CircleX, KeyRound, Check } from '@lucide/vue'
@@ -985,6 +1010,24 @@ GetPlatform().then(p => {
   isWindows.value = p === 'windows'
   isMac.value = p === 'darwin'
 })
+
+async function importLocalRustDeskConfig() {
+  try {
+    const cfg = await ReadLocalRustDeskConfig()
+    if (!cfg.installed) {
+      msg.error(t('conn.rustdeskNotInstalled'))
+      return
+    }
+    form.rustdeskRendezvousServer = cfg.rendezvousServer || ''
+    form.rustdeskRelayServer = cfg.relayServer || ''
+    form.rustdeskApiServer = cfg.apiServer || ''
+    form.rustdeskKey = cfg.key || ''
+    form.rustdeskUseLocalConfig = false
+    msg.success(t('conn.rustdeskImportSuccess'))
+  } catch (e: any) {
+    msg.error(backendErrorText(e))
+  }
+}
 
 // ── Categories & sub-types ──
 interface SubTypeInfo {
@@ -1317,7 +1360,7 @@ const isSqliteDb = computed(() =>
   form.type === 'database' && form.dbType === 'sqlite'
 )
 
-const TUNNEL_UNSUPPORTED = ['mosh', 'local', 'wsl', 'serial', 'container']
+const TUNNEL_UNSUPPORTED = ['mosh', 'local', 'wsl', 'serial', 'container', 'rustdesk']
 // SQLite is an embedded file database — an SSH tunnel forwards TCP streams,
 // which cannot reach it.
 const showTunnel = computed(() =>
@@ -1327,7 +1370,7 @@ const showTunnel = computed(() =>
 // Excluded: no network egress (local/wsl/serial), UDP-only (mosh), special
 // paths (container inherits its referenced SSH connection's proxy silently),
 // and driver limits (sqlite file db, rqlite, redis sentinel — no dialer hook).
-const PROXY_UNSUPPORTED = ['mosh', 'local', 'wsl', 'wsl-file', 'serial', 'container']
+const PROXY_UNSUPPORTED = ['mosh', 'local', 'wsl', 'wsl-file', 'serial', 'container', 'rustdesk']
 const showProxy = computed(() =>
   !PROXY_UNSUPPORTED.includes(form.type) &&
   !isSqliteDb.value &&
@@ -1388,6 +1431,11 @@ const form = reactive<ConnectionConfig>({
   rdpAdminSession: false,
   rdpMode: isWindows.value ? 'mstsc' : 'embedded',
   rdpQuality: 'balanced',
+  rustdeskRendezvousServer: '',
+  rustdeskRelayServer: '',
+  rustdeskApiServer: '',
+  rustdeskKey: '',
+  rustdeskUseLocalConfig: false,
   dbType: '',
   dbName: '',
   dbParams: '',
@@ -1706,6 +1754,11 @@ watch(() => props.editConfig, (config) => {
     form.rdpMode = config.rdpMode ?? 'embedded'
     // Older connections predate the tier field; they get the default tier.
     form.rdpQuality = config.rdpQuality ?? 'balanced'
+    form.rustdeskRendezvousServer = config.rustdeskRendezvousServer ?? ''
+    form.rustdeskRelayServer = config.rustdeskRelayServer ?? ''
+    form.rustdeskApiServer = config.rustdeskApiServer ?? ''
+    form.rustdeskKey = config.rustdeskKey ?? ''
+    form.rustdeskUseLocalConfig = config.rustdeskUseLocalConfig ?? false
     form.agentForwarding = config.agentForwarding ?? false
     // Existing SSH connections without the field default to SFTP (old behavior).
     form.fileTransferProto = config.fileTransferProto ?? 'sftp'
@@ -1781,6 +1834,9 @@ watch(() => form.type, (newType) => {
   // appliance certificates); other types don't carry the flag.
   if (newType === 'web') {
     form.webInsecureTls = true
+  }
+  if (newType === 'rustdesk') {
+    form.port = 0
   }
   if (isElasticsearch.value) {
     // ES shares the common `authType` field; default to 'password' unless an API key was already chosen.
@@ -1877,6 +1933,11 @@ function resetForm() {
   form.rdpAdminSession = false
   form.rdpMode = isWindows.value ? 'mstsc' : 'embedded'
   form.rdpQuality = 'balanced'
+  form.rustdeskRendezvousServer = ''
+  form.rustdeskRelayServer = ''
+  form.rustdeskApiServer = ''
+  form.rustdeskKey = ''
+  form.rustdeskUseLocalConfig = false
   form.kerberosRealm = ''
   form.sshAlgorithms = undefined
   form.dbType = ''
@@ -2237,6 +2298,13 @@ function normalizeForm(): ConnectionConfig {
   // tunnel field (tunnelSSHConnId).
   if (normalized.type !== 'web') {
     normalized.webInsecureTls = false
+  }
+  if (normalized.type !== 'rustdesk') {
+    normalized.rustdeskRendezvousServer = ''
+    normalized.rustdeskRelayServer = ''
+    normalized.rustdeskApiServer = ''
+    normalized.rustdeskKey = ''
+    normalized.rustdeskUseLocalConfig = false
   }
   const redisSentinel = normalized.type === 'redis' && normalized.redisMode === 'sentinel'
   if (redisSentinel) {

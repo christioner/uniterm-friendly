@@ -30,7 +30,7 @@ export interface ConnectionConfig {
   remark?: string
   /** Optional preset tab colour key (red/orange/yellow/green/cyan/blue/purple). Empty = no tint. */
   color?: string
-  type: 'ssh' | 'telnet' | 'mosh' | 'rdp' | 'vnc' | 'spice' | 'database' | 'redis' | 'mongodb' | 'elasticsearch' | 'opensearch' | 'local' | 'wsl' | 'wsl-file' | 'local-file' | 'sftp' | 'scp' | 'monitor' | 'ftp' | 'serial' | 'smb' | 'webdav' | 's3' | 'tcp' | 'k8s' | 'container' | 'container-file' | 'x11-desktop' | 'web' | 'workspace'
+  type: 'ssh' | 'telnet' | 'mosh' | 'rdp' | 'vnc' | 'spice' | 'database' | 'redis' | 'mongodb' | 'elasticsearch' | 'opensearch' | 'local' | 'wsl' | 'wsl-file' | 'local-file' | 'sftp' | 'scp' | 'monitor' | 'ftp' | 'serial' | 'smb' | 'webdav' | 's3' | 'tcp' | 'k8s' | 'container' | 'container-file' | 'x11-desktop' | 'rustdesk' | 'web' | 'workspace'
   host: string
   port: number
   user: string
@@ -77,6 +77,12 @@ export interface ConnectionConfig {
   // (default, broadband: wallpaper/theming off), 'low' (modem profile for
   // low-bandwidth links). Maps to the RDP connection_type + performance flags.
   rdpQuality?: 'high' | 'balanced' | 'low'
+  // RustDesk external client settings. Host stores the RustDesk remote ID.
+  rustdeskRendezvousServer?: string
+  rustdeskRelayServer?: string
+  rustdeskApiServer?: string
+  rustdeskKey?: string
+  rustdeskUseLocalConfig?: boolean
   // Local terminal shell path (for WSL, `wsl://<distro>` carries the distro)
   shellPath?: string
   // Extra command-line arguments appended to the local shell's launch

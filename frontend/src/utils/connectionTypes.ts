@@ -79,6 +79,7 @@ export const CONNECTION_TYPES: ConnectionTypeInfo[] = [
   { type: 'vnc', label: 'VNC', icon: MonitorSmartphone, category: 'remote', defaultPort: 5900, connectMenuKey: 'sidebar.connectVNC' },
   { type: 'spice', label: 'SPICE', icon: MonitorCloud, category: 'remote', defaultPort: 5900, connectMenuKey: 'sidebar.connectSPICE' },
   { type: 'x11-desktop', label: 'X11 Desktop', icon: AppWindow, category: 'remote', defaultPort: 22, connectMenuKey: 'sidebar.connectX11Desktop' },
+  { type: 'rustdesk', label: 'RustDesk', icon: MonitorSmartphone, category: 'remote', windowsOnly: true, connectMenuKey: 'sidebar.connectRustDesk' },
   // SQL family: shared 'database' type with a dbType discriminator
   { type: 'database', dbType: 'mysql', label: 'MySQL', icon: Database, category: 'sql', defaultPort: 3306, connectMenuKey: 'db.connectDB', formPinned: true },
   { type: 'database', dbType: 'postgres', label: 'PostgreSQL', icon: Database, category: 'sql', defaultPort: 5432, connectMenuKey: 'db.connectDB', formPinned: true },
