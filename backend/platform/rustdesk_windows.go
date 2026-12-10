@@ -54,15 +54,10 @@ func ReadLocalRustDeskConfig() (RustDeskLocalConfig, error) {
 	return cfg, nil
 }
 
-// LaunchRustDesk applies connection-specific relay options and opens the
-// installed RustDesk client at the requested remote ID.
-func LaunchRustDesk(opts RustDeskOptions) error {
-	if opts.RemoteID == "" {
-		return fmt.Errorf("RustDesk remote ID is empty")
-	}
-	if _, err := os.Stat(rustdeskExe); err != nil {
-		return fmt.Errorf("RustDesk is not installed at %s", rustdeskExe)
-	}
+// buildRustDeskArgs constructs the rustdesk.exe command-line arguments.
+// Extracted so tests can verify argument construction without spawning
+// the GUI process.
+func buildRustDeskArgs(opts RustDeskOptions) []string {
 	args := make([]string, 0, 10)
 	if !opts.UseLocalConfig {
 		appendOption := func(key, value string) {
@@ -77,6 +72,19 @@ func LaunchRustDesk(opts RustDeskOptions) error {
 		appendOption("key", opts.Key)
 	}
 	args = append(args, "--connect", opts.RemoteID)
+	return args
+}
+
+// LaunchRustDesk applies connection-specific relay options and opens the
+// installed RustDesk client at the requested remote ID.
+func LaunchRustDesk(opts RustDeskOptions) error {
+	if opts.RemoteID == "" {
+		return fmt.Errorf("RustDesk remote ID is empty")
+	}
+	if _, err := os.Stat(rustdeskExe); err != nil {
+		return fmt.Errorf("RustDesk is not installed at %s", rustdeskExe)
+	}
+	args := buildRustDeskArgs(opts)
 
 	procShellExecute := windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteW")
 	op, _ := windows.UTF16PtrFromString("open")
