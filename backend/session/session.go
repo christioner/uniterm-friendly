@@ -159,6 +159,10 @@ type ConnectionConfig struct {
 	RustDeskAPIServer        string `json:"rustdeskApiServer,omitempty"`
 	RustDeskKey              string `json:"rustdeskKey,omitempty"`
 	RustDeskUseLocalConfig   bool   `json:"rustdeskUseLocalConfig,omitempty"`
+	// RustDeskMode: "external" delegates to rustdesk.exe; "web" opens an
+	// embedded rclient web tab. RustDeskWebUrl is the rclient deployment URL.
+	RustDeskMode   string `json:"rustdeskMode,omitempty"`
+	RustDeskWebUrl string `json:"rustdeskWebUrl,omitempty"`
 	// Local terminal shell path
 	ShellPath string `json:"shellPath,omitempty"`
 	// Extra command-line arguments appended to the local shell's launch

@@ -557,16 +557,26 @@
                   <span v-if="x11HintKey" class="field-hint hint-after-switch">{{ t(x11HintKey) }}</span>
                 </el-form-item>
                 <template v-if="form.type === 'rustdesk'">
+                  <el-form-item :label="t('conn.rustdeskMode')">
+                    <el-radio-group v-model="form.rustdeskMode">
+                      <el-radio-button value="external">{{ t('conn.rustdeskModeExternal') }}</el-radio-button>
+                      <el-radio-button value="web">{{ t('conn.rustdeskModeWeb') }}</el-radio-button>
+                    </el-radio-group>
+                  </el-form-item>
+                  <el-form-item v-if="form.rustdeskMode === 'web'" :label="t('conn.rustdeskWebUrl')" required>
+                    <el-input v-model="form.rustdeskWebUrl" placeholder="https://rclient.example.com" />
+                    <div class="field-hint">{{ t('conn.rustdeskWebUrlHint') }}</div>
+                  </el-form-item>
                   <el-form-item :label="t('conn.rustdeskRemoteId')" required>
                     <el-input v-model="form.host" placeholder="e.g. 1353278376" />
                   </el-form-item>
-                  <el-form-item :label="t('conn.rustdeskUseLocal')">
+                  <el-form-item v-if="form.rustdeskMode === 'external'" :label="t('conn.rustdeskUseLocal')">
                     <el-switch v-model="form.rustdeskUseLocalConfig" />
                     <el-button size="small" style="margin-left: 0.5rem" @click="importLocalRustDeskConfig">
                       {{ t('conn.rustdeskImportLocal') }}
                     </el-button>
                   </el-form-item>
-                  <template v-if="!form.rustdeskUseLocalConfig">
+                  <template v-if="form.rustdeskMode === 'external' && !form.rustdeskUseLocalConfig">
                     <el-form-item :label="t('conn.rustdeskRendezvous')">
                       <el-input v-model="form.rustdeskRendezvousServer" placeholder="host:22116" />
                     </el-form-item>
@@ -1436,6 +1446,8 @@ const form = reactive<ConnectionConfig>({
   rustdeskApiServer: '',
   rustdeskKey: '',
   rustdeskUseLocalConfig: false,
+  rustdeskMode: 'external',
+  rustdeskWebUrl: '',
   dbType: '',
   dbName: '',
   dbParams: '',
@@ -1759,6 +1771,8 @@ watch(() => props.editConfig, (config) => {
     form.rustdeskApiServer = config.rustdeskApiServer ?? ''
     form.rustdeskKey = config.rustdeskKey ?? ''
     form.rustdeskUseLocalConfig = config.rustdeskUseLocalConfig ?? false
+    form.rustdeskMode = config.rustdeskMode ?? 'external'
+    form.rustdeskWebUrl = config.rustdeskWebUrl ?? ''
     form.agentForwarding = config.agentForwarding ?? false
     // Existing SSH connections without the field default to SFTP (old behavior).
     form.fileTransferProto = config.fileTransferProto ?? 'sftp'
@@ -1938,6 +1952,8 @@ function resetForm() {
   form.rustdeskApiServer = ''
   form.rustdeskKey = ''
   form.rustdeskUseLocalConfig = false
+  form.rustdeskMode = 'external'
+  form.rustdeskWebUrl = ''
   form.kerberosRealm = ''
   form.sshAlgorithms = undefined
   form.dbType = ''
@@ -2305,6 +2321,8 @@ function normalizeForm(): ConnectionConfig {
     normalized.rustdeskApiServer = ''
     normalized.rustdeskKey = ''
     normalized.rustdeskUseLocalConfig = false
+    normalized.rustdeskMode = 'external'
+    normalized.rustdeskWebUrl = ''
   }
   const redisSentinel = normalized.type === 'redis' && normalized.redisMode === 'sentinel'
   if (redisSentinel) {
@@ -2315,6 +2333,9 @@ function normalizeForm(): ConnectionConfig {
   }
   if (isSqliteDb.value && !normalized.host.trim()) {
     throw new Error(t('db.sqlitePathRequired'))
+  }
+  if (normalized.type === 'rustdesk' && normalized.rustdeskMode === 'web' && !normalized.rustdeskWebUrl?.trim()) {
+    throw new Error(t('conn.rustdeskWebUrlRequired'))
   }
   if (normalized.type === 's3') {
     if (!normalized.user?.trim()) throw new Error('S3: Access Key is required')

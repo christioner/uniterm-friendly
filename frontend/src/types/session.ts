@@ -83,6 +83,8 @@ export interface ConnectionConfig {
   rustdeskApiServer?: string
   rustdeskKey?: string
   rustdeskUseLocalConfig?: boolean
+  rustdeskMode?: 'external' | 'web'
+  rustdeskWebUrl?: string
   // Local terminal shell path (for WSL, `wsl://<distro>` carries the distro)
   shellPath?: string
   // Extra command-line arguments appended to the local shell's launch

@@ -95,6 +95,19 @@ export async function launchConnection(config: ConnectionConfig, opts: LaunchOpt
   // RustDesk is delegated to the installed external RustDesk client because
   // its relay/ID protocol is not implemented as an in-app tab session.
   if (config.type === 'rustdesk') {
+    if (config.rustdeskMode === 'web') {
+      // Embedded rclient web tab: build a transient web connection so the
+      // existing BrowserTabContent + WebProxy stack handles rendering.
+      const webConfig: ConnectionConfig = {
+        ...config,
+        type: 'web',
+        host: config.rustdeskWebUrl || '',
+        webInsecureTls: true,
+        name: config.name || 'RustDesk Web',
+      }
+      await launchConnection(webConfig, { persist: false })
+      return
+    }
     if (!windowsHost) {
       msg.error(t('conn.rustdeskNotInstalled'))
       return
