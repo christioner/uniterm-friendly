@@ -1018,6 +1018,8 @@
   "conn.rustdeskNotInstalled": "默认路径未安装 RustDesk。",
   "conn.rustdeskImportSuccess": "已导入本机 RustDesk 中继设置。",
   "conn.rustdeskLaunchFailed": "启动 RustDesk 失败",
+  "conn.rustdeskRemoteIdRequired": "请填写 RustDesk ID",
+  "conn.rustdeskPasswordHint": "连接密码在 RustDesk 窗口中输入，uniTerm 不代为传递。",
   "sidebar.connectRustDesk": "连接 RustDesk",
   "conn.rdpMode": "连接方式",
   "conn.rdpModeEmbedded": "内置 RDP 视图",

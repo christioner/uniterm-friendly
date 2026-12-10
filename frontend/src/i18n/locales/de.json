@@ -2771,5 +2771,7 @@
   "conn.rustdeskNotInstalled": "RustDesk ist nicht im Standardpfad installiert.",
   "conn.rustdeskImportSuccess": "Lokale RustDesk-Relay-Einstellungen importiert.",
   "conn.rustdeskLaunchFailed": "RustDesk-Start fehlgeschlagen",
+  "conn.rustdeskRemoteIdRequired": "RustDesk-ID ist erforderlich",
+  "conn.rustdeskPasswordHint": "Das Verbindungspasswort wird im RustDesk-Fenster eingegeben; uniTerm übergibt es nicht.",
   "sidebar.connectRustDesk": "RustDesk verbinden"
 }

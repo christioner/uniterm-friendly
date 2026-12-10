@@ -148,6 +148,10 @@
               </div>
               <div v-if="form.type === 'web'" class="field-hint">{{ t('conn.webUrlHint') }}</div>
             </el-form-item>
+            <el-form-item v-if="form.type === 'rustdesk'" :label="t('conn.rustdeskRemoteId')" required>
+              <el-input v-model="form.host" placeholder="e.g. 1353278376" />
+              <div class="field-hint">{{ t('conn.rustdeskPasswordHint') }}</div>
+            </el-form-item>
             <el-form-item v-if="isSqliteDb" :label="t('db.sqlitePath')" required>
               <div class="host-port-row">
                 <el-input v-model="form.host" style="flex: 1; min-width: 0" :placeholder="t('db.sqlitePathPlaceholder')" />
@@ -178,10 +182,10 @@
                 </el-button>
               </div>
             </el-form-item>
-            <el-form-item v-if="(form.authType !== 'identity' || showsIdentityUserField) && form.type !== 'vnc' && form.type !== 'spice' && !(form.type === 'database' && form.dbType === 'rqlite') && !isSqliteDb && form.type !== 'local' && form.type !== 'wsl' && form.type !== 'local-file' && form.type !== 'wsl-file' && form.type !== 'serial' && form.type !== 'tcp' && form.type !== 'k8s' && form.type !== 'container' && form.type !== 'web' && !isEsApiKey" :label="form.authType === 'identity' ? t('conn.identityUserOverride') : (form.type === 's3' ? 'Access Key' : t('conn.user'))">
+            <el-form-item v-if="(form.authType !== 'identity' || showsIdentityUserField) && form.type !== 'vnc' && form.type !== 'spice' && !(form.type === 'database' && form.dbType === 'rqlite') && !isSqliteDb && form.type !== 'local' && form.type !== 'wsl' && form.type !== 'local-file' && form.type !== 'wsl-file' && form.type !== 'serial' && form.type !== 'tcp' && form.type !== 'k8s' && form.type !== 'container' && form.type !== 'web' && form.type !== 'rustdesk' && !isEsApiKey" :label="form.authType === 'identity' ? t('conn.identityUserOverride') : (form.type === 's3' ? 'Access Key' : t('conn.user'))">
               <el-input v-model="form.user" :placeholder="form.authType === 'identity' ? t('conn.identityUserOverrideHint') : (form.type === 's3' ? 'Access Key ID' : t('conn.userPlaceholder'))" />
             </el-form-item>
-            <el-form-item v-if="form.type !== 'local' && form.type !== 'wsl' && form.type !== 'local-file' && form.type !== 'wsl-file' && form.type !== 'serial' && form.type !== 'tcp' && form.type !== 'k8s' && form.type !== 'container' && form.type !== 'web' && form.authType !== 'identity' && ((form.authType === 'password') || form.type === 'vnc' || form.type === 'spice' || form.type === 'database' || form.type === 'telnet' || form.type === 'ftp' || form.type === 'smb' || form.type === 'webdav' || form.type === 's3' || isElasticsearch) && !(form.type === 'database' && form.dbType === 'rqlite') && !isSqliteDb" :label="form.type === 's3' ? 'Secret Key' : (isEsApiKey ? t('conn.esApiKey') : t('conn.password'))">
+            <el-form-item v-if="form.type !== 'local' && form.type !== 'wsl' && form.type !== 'local-file' && form.type !== 'wsl-file' && form.type !== 'serial' && form.type !== 'tcp' && form.type !== 'k8s' && form.type !== 'container' && form.type !== 'web' && form.type !== 'rustdesk' && form.authType !== 'identity' && ((form.authType === 'password') || form.type === 'vnc' || form.type === 'spice' || form.type === 'database' || form.type === 'telnet' || form.type === 'ftp' || form.type === 'smb' || form.type === 'webdav' || form.type === 's3' || isElasticsearch) && !(form.type === 'database' && form.dbType === 'rqlite') && !isSqliteDb" :label="form.type === 's3' ? 'Secret Key' : (isEsApiKey ? t('conn.esApiKey') : t('conn.password'))">
               <el-input v-model="form.password" type="password" show-password :key="passwordInputKey" :placeholder="form.type === 's3' ? 'Secret Access Key' : (isEsApiKey ? t('conn.esApiKeyPlaceholder') : '')" />
             </el-form-item>
             <el-form-item v-if="form.authType === 'kerberos' && !isMobilePlatform() && !webServerMode" :label="t('conn.kerberos')">
@@ -566,9 +570,6 @@
                   <el-form-item v-if="form.rustdeskMode === 'web'" :label="t('conn.rustdeskWebUrl')" required>
                     <el-input v-model="form.rustdeskWebUrl" placeholder="https://rclient.example.com" />
                     <div class="field-hint">{{ t('conn.rustdeskWebUrlHint') }}</div>
-                  </el-form-item>
-                  <el-form-item :label="t('conn.rustdeskRemoteId')" required>
-                    <el-input v-model="form.host" placeholder="e.g. 1353278376" />
                   </el-form-item>
                   <el-form-item v-if="form.rustdeskMode === 'external'" :label="t('conn.rustdeskUseLocal')">
                     <el-switch v-model="form.rustdeskUseLocalConfig" />
@@ -1388,7 +1389,7 @@ const showProxy = computed(() =>
   !isRedisSentinel.value
 )
 const showAdvancedToggle = computed(() =>
-  showTunnel.value || form.type === 'ssh' || form.type === 'sftp' || form.type === 'scp' || form.type === 'telnet' || form.type === 'mosh' || form.type === 'local' || form.type === 'wsl' || form.type === 'serial' || form.type === 'ftp' || form.type === 'database' || isElasticsearch.value || form.type === 'x11-desktop' || form.type === 'rdp'
+  showTunnel.value || form.type === 'ssh' || form.type === 'sftp' || form.type === 'scp' || form.type === 'telnet' || form.type === 'mosh' || form.type === 'local' || form.type === 'wsl' || form.type === 'serial' || form.type === 'ftp' || form.type === 'database' || isElasticsearch.value || form.type === 'x11-desktop' || form.type === 'rdp' || form.type === 'rustdesk'
 )
 
 const isRedisSentinel = computed(() =>
@@ -1566,7 +1567,7 @@ const advGroupNetwork = computed(() =>
   showProxy.value || showTunnel.value
 )
 const advGroupProtocol = computed(() =>
-  ['database', 'mongodb', 'redis', 'elasticsearch', 'opensearch', 'ftp', 'vnc', 'telnet', 'mosh', 'rdp', 'local', 'wsl',
+  ['database', 'mongodb', 'redis', 'elasticsearch', 'opensearch', 'ftp', 'vnc', 'telnet', 'mosh', 'rdp', 'local', 'wsl', 'rustdesk',
    's3', 'smb', 'webdav', 'container', 'local-file', 'wsl-file'].includes(form.type) ||
   isSSHAlgoType.value
 )
@@ -2328,11 +2329,14 @@ function normalizeForm(): ConnectionConfig {
   if (redisSentinel) {
     if (!normalized.redisSentinels?.trim()) throw new Error(t('conn.redisSentinelsRequired'))
     if (!normalized.redisMasterName?.trim()) throw new Error(t('conn.redisMasterNameRequired'))
-  } else if (normalized.type !== 'local' && normalized.type !== 'wsl' && normalized.type !== 'local-file' && normalized.type !== 'wsl-file' && normalized.type !== 'serial' && normalized.type !== 'k8s' && normalized.type !== 'container' && normalized.type !== 'web' && !isSqliteDb.value && !normalized.host.trim()) {
+  } else if (normalized.type !== 'local' && normalized.type !== 'wsl' && normalized.type !== 'local-file' && normalized.type !== 'wsl-file' && normalized.type !== 'serial' && normalized.type !== 'k8s' && normalized.type !== 'container' && normalized.type !== 'web' && normalized.type !== 'rustdesk' && !isSqliteDb.value && !normalized.host.trim()) {
     throw new Error(t('conn.hostRequired'))
   }
   if (isSqliteDb.value && !normalized.host.trim()) {
     throw new Error(t('db.sqlitePathRequired'))
+  }
+  if (normalized.type === 'rustdesk' && !normalized.host?.trim()) {
+    throw new Error(t('conn.rustdeskRemoteIdRequired'))
   }
   if (normalized.type === 'rustdesk' && normalized.rustdeskMode === 'web' && !normalized.rustdeskWebUrl?.trim()) {
     throw new Error(t('conn.rustdeskWebUrlRequired'))

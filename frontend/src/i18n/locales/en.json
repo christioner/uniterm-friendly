@@ -1018,6 +1018,8 @@
   "conn.rustdeskNotInstalled": "RustDesk is not installed in the default location.",
   "conn.rustdeskImportSuccess": "Local RustDesk relay settings imported.",
   "conn.rustdeskLaunchFailed": "Failed to launch RustDesk",
+  "conn.rustdeskRemoteIdRequired": "RustDesk ID is required",
+  "conn.rustdeskPasswordHint": "Connect password is entered in the RustDesk window; uniTerm does not pass it through.",
   "sidebar.connectRustDesk": "Connect RustDesk",
   "conn.rdpMode": "Connection Method",
   "conn.rdpModeEmbedded": "Built-in RDP View",

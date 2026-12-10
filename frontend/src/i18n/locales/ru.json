@@ -2771,5 +2771,7 @@
   "conn.rustdeskNotInstalled": "RustDesk не установлен в пути по умолчанию.",
   "conn.rustdeskImportSuccess": "Локальные релейные настройки RustDesk импортированы.",
   "conn.rustdeskLaunchFailed": "Не удалось запустить RustDesk",
+  "conn.rustdeskRemoteIdRequired": "Требуется RustDesk ID",
+  "conn.rustdeskPasswordHint": "Пароль подключения вводится в окне RustDesk; uniTerm его не передаёт.",
   "sidebar.connectRustDesk": "Подключить RustDesk"
 }

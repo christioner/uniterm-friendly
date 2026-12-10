@@ -2771,5 +2771,7 @@
   "conn.rustdeskNotInstalled": "기본 경로에 RustDesk가 설치되어 있지 않습니다.",
   "conn.rustdeskImportSuccess": "로컬 RustDesk 중계 설정을 가져왔습니다.",
   "conn.rustdeskLaunchFailed": "RustDesk 시작 실패",
+  "conn.rustdeskRemoteIdRequired": "RustDesk ID는 필수입니다",
+  "conn.rustdeskPasswordHint": "연결 비밀번호는 RustDesk 창에서 입력하며 uniTerm은 전달하지 않습니다.",
   "sidebar.connectRustDesk": "RustDesk 연결"
 }

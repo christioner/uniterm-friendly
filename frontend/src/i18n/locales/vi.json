@@ -2771,5 +2771,7 @@
   "conn.rustdeskNotInstalled": "RustDesk chưa được cài đặt tại đường dẫn mặc định.",
   "conn.rustdeskImportSuccess": "Đã nhập cài đặt relay RustDesk cục bộ.",
   "conn.rustdeskLaunchFailed": "Không thể khởi chạy RustDesk",
+  "conn.rustdeskRemoteIdRequired": "Cần có RustDesk ID",
+  "conn.rustdeskPasswordHint": "Mật khẩu kết nối được nhập trong cửa sổ RustDesk; uniTerm không truyền mật khẩu này.",
   "sidebar.connectRustDesk": "Kết nối RustDesk"
 }

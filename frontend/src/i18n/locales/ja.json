@@ -2771,5 +2771,7 @@
   "conn.rustdeskNotInstalled": "既定の場所に RustDesk がインストールされていません。",
   "conn.rustdeskImportSuccess": "ローカル RustDesk の中継設定をインポートしました。",
   "conn.rustdeskLaunchFailed": "RustDesk の起動に失敗しました",
+  "conn.rustdeskRemoteIdRequired": "RustDesk ID は必須です",
+  "conn.rustdeskPasswordHint": "接続パスワードは RustDesk ウィンドウで入力します。uniTerm からは渡しません。",
   "sidebar.connectRustDesk": "RustDesk に接続"
 }

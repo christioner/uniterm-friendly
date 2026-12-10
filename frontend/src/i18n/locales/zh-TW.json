@@ -2775,5 +2775,7 @@
   "conn.rustdeskNotInstalled": "預設路徑未安裝 RustDesk。",
   "conn.rustdeskImportSuccess": "已匯入本機 RustDesk 中繼設定。",
   "conn.rustdeskLaunchFailed": "啟動 RustDesk 失敗",
+  "conn.rustdeskRemoteIdRequired": "請填寫 RustDesk ID",
+  "conn.rustdeskPasswordHint": "連線密碼在 RustDesk 視窗中輸入，uniTerm 不代為傳遞。",
   "sidebar.connectRustDesk": "連線 RustDesk"
 }
