@@ -1051,6 +1051,8 @@
   "rdp.adaptive": "Adaptive (follows window; resizing briefly reconnects)",
   "rdp.adaptiveMstsc": "Adaptive (opens at 1600×900; content scales with the window)",
   "rdp.adaptiveActiveX": "Adaptive (default, starts at 1600×900)",
+  "rdp.adaptiveWithSize": "Adaptive {size}",
+  "rdp.adaptiveCustom": "Adaptive (custom…)",
   "conn.rdpInitialResolution": "Initial resolution (follows the window after connect)",
   "conn.rdpActiveXResHint": "In ActiveX mode the chosen size only seeds the desktop at connect time; the session resolution then always follows the window live.",
   "remoteDesktop.resAdaptive": "Adaptive",

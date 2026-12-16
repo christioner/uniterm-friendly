@@ -982,6 +982,8 @@
   "rdp.adaptive": "自適應（跟隨視窗，調整大小會短暫重連）",
   "rdp.adaptiveMstsc": "自適應（初始 1600×900，畫面隨視窗縮放）",
   "rdp.adaptiveActiveX": "自適應（預設，初始 1600×900）",
+  "rdp.adaptiveWithSize": "自適應 {size}",
+  "rdp.adaptiveCustom": "自適應（自訂…）",
   "conn.rdpInitialResolution": "初始解析度（連線後跟隨視窗）",
   "conn.rdpActiveXResHint": "ActiveX 模式下，所選解析度僅決定開啟時的桌面大小，連線後始終即時跟隨視窗變化。",
   "remoteDesktop.resAdaptive": "自適應",

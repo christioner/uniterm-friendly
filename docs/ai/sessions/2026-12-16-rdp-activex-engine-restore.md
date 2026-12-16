@@ -78,3 +78,11 @@
 - 新增 conn.rdpInitialResolution、conn.rdpActiveXResHint 两键并更新 rdp.adaptiveActiveX，11 语种全部完成。
 - 全屏（-1）仍自动进入控件原生全屏；退出全屏后恢复跟随。
 - 新包：uniTerm.exe 80,048,640 字节，SHA-256 2B5108593E76F1F009A279A2A672CDC39F8EB0229A9449E34C35B9B7ABF04F26；压缩包 SHA-256 735E8E8DFD50CA192E2CF9235ABC7D14821972EA7A9788E0376D1227E262F1C7。
+
+## 追加：分辨率下拉改为“自适应变体”列表
+
+- 用户最终意图：下拉中每一档都是自适应选项（自适应 1280×720、自适应 1920×1080……），区别仅在初始桌面大小；不存在“固定不跟随”档。
+- ConnectionForm：ActiveX 模式下预设项标签统一为 rdp.adaptiveWithSize（“自适应 {size}”），自定义项为 rdp.adaptiveCustom；默认项 rdp.adaptiveActiveX（初始 1600×900）。embedded/mstsc 模式标签不变。
+- RDPActiveXTabContent 状态栏同步显示“自适应 W×H”。
+- 新增 i18n 键 rdp.adaptiveWithSize / rdp.adaptiveCustom ×11。
+- 新包：uniTerm.exe 80,049,664 字节，SHA-256 8EE4643BABC004623BDCD6EB9065FE6EF8E0EF3D225098085D53055FD53B377F；压缩包 SHA-256 0D24841498C38FB8E7A17767A32F6572D98DAD13559B87A9993402567FDE57ED。

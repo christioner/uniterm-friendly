@@ -78,7 +78,7 @@ const statusResolution = computed(() => {
   const h = props.config?.rdpFixedHeight
   if (w === -1 || h === -1) return t('remoteDesktop.fullscreen')
   if (w === -2 || h === -2) return t('rdp.resAdaptive')
-  if (w && h) return w + '\u00d7' + h
+  if (w && h) return t('rdp.adaptiveWithSize', { size: w + '\u00d7' + h })
   return '800\u00d7600'
 })
 

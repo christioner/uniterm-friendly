@@ -1606,12 +1606,18 @@ const rdpResolutions = RDP_RESOLUTION_PRESETS
 
 // computed (not a plain const) so the labels re-evaluate when the UI locale
 // changes; a const would freeze the language from component-mount time.
-const rdpResolutionOptions = computed(() => [
-  { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : form.rdpMode === 'activex' ? 'rdp.adaptiveActiveX' : 'rdp.adaptive') },
-  { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
-  ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: r.label })),
-  { value: RDP_CUSTOM_RESOLUTION, label: t('rdp.customResolution') },
-])
+const rdpResolutionOptions = computed(() => {
+  // ActiveX renegotiates live for every size, so the dropdown lists each
+  // preset AS an adaptive variant ("Adaptive 1920x1080") instead of a
+  // separate fixed/adaptive split.
+  const ax = form.rdpMode === 'activex'
+  return [
+    { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : ax ? 'rdp.adaptiveActiveX' : 'rdp.adaptive') },
+    { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
+    ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: ax ? t('rdp.adaptiveWithSize', { size: r.label }) : r.label })),
+    { value: RDP_CUSTOM_RESOLUTION, label: ax ? t('rdp.adaptiveCustom') : t('rdp.customResolution') },
+  ]
+})
 
 function rdpResolutionKey(w?: number, h?: number): string {
   if (!w || !h || w === -2 || h === -2) return RDP_ADAPTIVE_RESOLUTION
