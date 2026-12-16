@@ -66,6 +66,26 @@ func buildMstscRdp(opts MstscOptions) string {
 	return strings.Join(lines, "\r\n")
 }
 
+// WorkArea returns the primary monitor work area (screen minus taskbars)
+// in pixels. Zero on failure; callers must fall back to a fixed size.
+func WorkArea() (int, int) {
+	var rect struct {
+		left, top, right, bottom int32
+	}
+	const SPI_GETWORKAREA = 0x0030
+	proc := windows.NewLazySystemDLL("user32.dll").NewProc("SystemParametersInfoW")
+	ret, _, _ := proc.Call(SPI_GETWORKAREA, 0, uintptr(unsafe.Pointer(&rect)), 0)
+	if ret == 0 {
+		return 0, 0
+	}
+	w := int(rect.right - rect.left)
+	h := int(rect.bottom - rect.top)
+	if w <= 0 || h <= 0 {
+		return 0, 0
+	}
+	return w, h
+}
+
 // LaunchMstsc opens the connection in the Windows Remote Desktop client. The
 // saved password is synced into Credential Manager first so mstsc can use the
 // same auto-logon path as its own "Remember credentials" option.

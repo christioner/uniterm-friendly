@@ -974,6 +974,7 @@
   "rdp.hintLegacySecurity": "リモート コンピューターはレガシーの標準 RDP セキュリティのみを提供しています。接続のセキュリティ モードで「標準 RDP セキュリティ(レガシー)」を選択してください。暗号化強度(RC4 40/56/128 ビットまたはなし)はサーバーが決定します。または、リモート コンピューターで TLS を有効にしてください(xrdp の場合:/etc/xrdp/xrdp.ini で security_layer を negotiate または tls に設定し、/etc/xrdp/cert.pem と /etc/xrdp/key.pem が存在することを確認)。",
   "remoteDesktop.resolution": "解像度",
   "rdp.adaptive": "自動（ウィンドウに合わせる、サイズ変更時に再接続）",
+  "rdp.adaptiveMstsc": "自動調整（デスクトップ解像度をウィンドウサイズに追従）",
   "remoteDesktop.resAdaptive": "自動",
   "remoteDesktop.zoomFit": "画面に合わせる",
   "remoteDesktop.zoomStretch": "引き伸ばし",

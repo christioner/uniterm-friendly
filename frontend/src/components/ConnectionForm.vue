@@ -1604,7 +1604,7 @@ const rdpResolutions = RDP_RESOLUTION_PRESETS
 // computed (not a plain const) so the labels re-evaluate when the UI locale
 // changes; a const would freeze the language from component-mount time.
 const rdpResolutionOptions = computed(() => [
-  { value: 'adaptive', label: t('rdp.adaptive') },
+  { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : 'rdp.adaptive') },
   { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
   ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: r.label })),
   { value: RDP_CUSTOM_RESOLUTION, label: t('rdp.customResolution') },

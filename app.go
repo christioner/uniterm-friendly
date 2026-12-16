@@ -2842,12 +2842,26 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 		return fmt.Errorf("not an RDP connection")
 	}
 	fullscreen := config.RdpFixedWidth == -1 || config.RdpFixedHeight == -1
-	smartSizing := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2
+	adaptive := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2
 	width, height := config.RdpFixedWidth, config.RdpFixedHeight
-	if width < 0 {
+	if adaptive {
+		// "Adaptive" for mstsc: start the session near full screen and let
+		// mstsc renegotiate the desktop resolution as the window is resized
+		// (its native behaviour since Windows 8.1). Legacy "smart sizing"
+		// must stay OFF: it pins the desktop size and only scales the bitmap,
+		// which made adaptive sessions open at a tiny fixed 1280x800 desktop.
+		// The margins keep the window (chrome included) inside the work area
+		// given the 64,64 placement written into the profile.
+		if aw, ah := platform.WorkArea(); aw >= 1200 && ah >= 900 {
+			width, height = aw-120, ah-140
+		} else {
+			width, height = 1280, 800
+		}
+	}
+	if width <= 0 {
 		width = 1280
 	}
-	if height < 0 {
+	if height <= 0 {
 		height = 800
 	}
 	return platform.LaunchMstsc(platform.MstscOptions{
@@ -2859,7 +2873,6 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 		Width:       width,
 		Height:      height,
 		Fullscreen:  fullscreen,
-		SmartSizing: smartSizing,
 		Admin:       config.RdpAdminSession,
 	})
 }

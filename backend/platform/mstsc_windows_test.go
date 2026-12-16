@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -51,4 +52,55 @@ func TestMstscCredentialUser(t *testing.T) {
 	if got := mstscCredentialUser("", "admin@example.com"); got != "admin@example.com" {
 		t.Fatalf("credential user = %q", got)
 	}
+}
+
+// Adaptive mstsc sessions must open windowed at the negotiated size with
+// legacy smart sizing OFF, so mstsc renegotiates the desktop resolution
+// when the user resizes the window instead of pinning a tiny fixed size.
+func TestBuildMstscRdpAdaptiveNoSmartSizing(t *testing.T) {
+	profile := buildMstscRdp(MstscOptions{Host: "host", Width: 2440, Height: 1300})
+	if strings.Contains(profile, "smart sizing") {
+		t.Fatalf("adaptive profile must not enable legacy smart sizing:\n%s", profile)
+	}
+	for _, want := range []string{"screen mode id:i:1", "desktopwidth:i:2440", "desktopheight:i:1300"} {
+		if !strings.Contains(profile, want) {
+			t.Fatalf("adaptive profile missing %q:\n%s", want, profile)
+		}
+	}
+}
+
+func TestWorkAreaReportsRealMonitor(t *testing.T) {
+	w, h := WorkArea()
+	if w <= 0 || h <= 0 {
+		t.Skipf("no work area reported (headless?): %dx%d", w, h)
+	}
+	if w > 16384 || h > 16384 {
+		t.Fatalf("implausible work area %dx%d", w, h)
+	}
+	t.Logf("work area: %dx%d", w, h)
+}
+
+// Full adaptive pipeline on the real machine: WorkArea -> the same size
+// maths app.go LaunchMstsc uses -> buildMstscRdp. The generated profile
+// must carry a near-full-screen desktop and no legacy smart sizing,
+// which is what previously made adaptive mstsc sessions open tiny.
+func TestMstscAdaptivePipelineProfile(t *testing.T) {
+	aw, ah := WorkArea()
+	if aw < 1200 || ah < 900 {
+		t.Skipf("work area too small to exercise the adaptive path: %dx%d", aw, ah)
+	}
+	w, h := aw-120, ah-140
+	profile := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: w, Height: h})
+	if strings.Contains(profile, "smart sizing") {
+		t.Fatalf("adaptive profile must not enable smart sizing:\n%s", profile)
+	}
+	wantW := "desktopwidth:i:" + strconv.Itoa(w)
+	wantH := "desktopheight:i:" + strconv.Itoa(h)
+	if !strings.Contains(profile, wantW) || !strings.Contains(profile, wantH) {
+		t.Fatalf("adaptive profile missing work-area-derived size (%s, %s):\n%s", wantW, wantH, profile)
+	}
+	if w <= 1280 || h <= 800 {
+		t.Fatalf("expected the adaptive size to exceed the old 1280x800 default, got %dx%d", w, h)
+	}
+	t.Logf("adaptive profile desktop: %dx%d (work area %dx%d)", w, h, aw, ah)
 }
