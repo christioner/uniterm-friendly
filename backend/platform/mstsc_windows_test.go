@@ -3,7 +3,6 @@
 package platform
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -86,31 +85,21 @@ func TestWorkAreaReportsRealMonitor(t *testing.T) {
 	t.Logf("work area: %dx%d", w, h)
 }
 
-// Full adaptive pipeline on the real machine: WorkArea -> the same size
-// maths app.go LaunchMstsc uses -> buildMstscRdp. The generated profile
-// must carry a near-full-screen desktop plus smart sizing (the only
-// window-follow stock mstsc.exe supports; verified against Server 2022)
-// and dynamic resolution for clients that honour it.
+// The adaptive seed app.go LaunchMstsc feeds into buildMstscRdp: modest
+// 1600x900 plus smart sizing (the only window-follow stock mstsc.exe
+// supports; verified against Server 2022) and dynamic resolution for
+// clients that honour it.
 func TestMstscAdaptivePipelineProfile(t *testing.T) {
-	aw, ah := WorkArea()
-	if aw < 1200 || ah < 900 {
-		t.Skipf("work area too small to exercise the adaptive path: %dx%d", aw, ah)
-	}
-	w, h := aw-120, ah-140
+	w, h := 1600, 900
 	profile := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: w, Height: h, SmartSizing: true, DynamicResolution: true})
 	if !strings.Contains(profile, "smart sizing:i:1") {
 		t.Fatalf("adaptive profile must enable smart sizing:\n%s", profile)
 	}
-	wantW := "desktopwidth:i:" + strconv.Itoa(w)
-	wantH := "desktopheight:i:" + strconv.Itoa(h)
-	if !strings.Contains(profile, wantW) || !strings.Contains(profile, wantH) {
-		t.Fatalf("adaptive profile missing work-area-derived size (%s, %s):\n%s", wantW, wantH, profile)
-	}
-	if w <= 1280 || h <= 800 {
-		t.Fatalf("expected the adaptive size to exceed the old 1280x800 default, got %dx%d", w, h)
+	if !strings.Contains(profile, "desktopwidth:i:1600") || !strings.Contains(profile, "desktopheight:i:900") {
+		t.Fatalf("adaptive profile missing the 1600x900 seed:\n%s", profile)
 	}
 	if !strings.Contains(profile, "dynamic resolution:i:1") {
 		t.Fatalf("adaptive pipeline must enable dynamic resolution:\n%s", profile)
 	}
-	t.Logf("adaptive profile desktop: %dx%d (work area %dx%d)", w, h, aw, ah)
+	t.Logf("adaptive profile desktop: %dx%d", w, h)
 }

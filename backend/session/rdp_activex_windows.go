@@ -285,14 +285,18 @@ func (s *ActiveXRDPSession) Connect(config ConnectionConfig) error {
 
 	width := config.RdpFixedWidth
 	height := config.RdpFixedHeight
-	// Sentinel -1 (fullscreen) and -2 (adaptive) both seed from the primary
-	// monitor's physical resolution; in adaptive mode the control then
-	// renegotiates live as the frontend resizes it over the tab area.
-	if width == -1 || height == -1 || width == -2 || height == -2 {
+	// Sentinel -1 (fullscreen): primary monitor's physical resolution.
+	// Sentinel -2 (adaptive): start at a modest 1600x900 - the control
+	// renegotiates live as the tab area resizes, so the seed only affects
+	// the first frame; a full-monitor start renders remote UI too small
+	// inside a normal tab on high-DPI scaled displays.
+	if width == -1 || height == -1 {
 		sw, _, _ := procGetSystemMetrics.Call(uintptr(SM_CXSCREEN))
 		sh, _, _ := procGetSystemMetrics.Call(uintptr(SM_CYSCREEN))
 		width = int(sw)
 		height = int(sh)
+	} else if width == -2 || height == -2 {
+		width, height = 1600, 900
 	}
 	if width <= 0 {
 		width = 800

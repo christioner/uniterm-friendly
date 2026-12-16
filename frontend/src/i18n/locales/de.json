@@ -974,7 +974,7 @@
   "rdp.hintLegacySecurity": "Der Remote-Computer bietet nur die veraltete Standard-RDP-Sicherheit an. Wählen Sie im Sicherheitsmodus der Verbindung „Standard-RDP-Sicherheit (Legacy)“ — die Verschlüsselungsstärke (40/56/128-bit RC4 oder unverschlüsselt) legt der Server fest. Alternativ aktivieren Sie TLS auf dem Remote-Computer (für xrdp: security_layer auf negotiate oder tls in /etc/xrdp/xrdp.ini setzen und sicherstellen, dass /etc/xrdp/cert.pem und /etc/xrdp/key.pem existieren).",
   "remoteDesktop.resolution": "Auflösung",
   "rdp.adaptive": "Adaptiv (folgt dem Fenster; Größenänderung verbindet kurz neu)",
-  "rdp.adaptiveMstsc": "Adaptiv (startet fast vollbild; Inhalt skaliert mit dem Fenster)",
+  "rdp.adaptiveMstsc": "Adaptiv (startet mit 1600×900; Inhalt skaliert mit dem Fenster)",
   "rdp.adaptiveActiveX": "Adaptiv (Desktopauflösung folgt dem Fenster live)",
   "remoteDesktop.resAdaptive": "Automatisch",
   "remoteDesktop.zoomFit": "An Fenster anpassen",

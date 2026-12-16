@@ -2845,19 +2845,15 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 	adaptive := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2
 	width, height := config.RdpFixedWidth, config.RdpFixedHeight
 	if adaptive {
-		// "Adaptive" for mstsc: open near full screen and let the content
-		// scale with the window. Verified against a real Server 2022 host:
-		// stock mstsc.exe never renegotiates the desktop size on window
-		// resize (dynamic resolution is a Windows App/AVD feature), so
-		// smart sizing - mstsc's own "auto-adjust desktop size" checkbox -
-		// is the only native window-follow. dynamic resolution stays on
-		// for clients that do honour it. Margins keep the window (chrome
-		// included) inside the work area given the 64,64 placement.
-		if aw, ah := platform.WorkArea(); aw >= 1200 && ah >= 900 {
-			width, height = aw-120, ah-140
-		} else {
-			width, height = 1280, 800
-		}
+		// "Adaptive" for mstsc: modest 1600x900 seed scaled with the window.
+		// Verified against a real Server 2022 host: stock mstsc.exe never
+		// renegotiates the desktop size on window resize (dynamic resolution
+		// is a Windows App/AVD feature), so smart sizing - mstsc's own
+		// "auto-adjust desktop size" checkbox - is the only native
+		// window-follow. dynamic resolution stays on for clients that honour
+		// it. A near-full-screen seed rendered remote UI too small on
+		// high-DPI scaled displays (user preference), hence 1600x900.
+		width, height = 1600, 900
 	}
 	if width <= 0 {
 		width = 1280
