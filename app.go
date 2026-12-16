@@ -2845,13 +2845,14 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 	adaptive := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2
 	width, height := config.RdpFixedWidth, config.RdpFixedHeight
 	if adaptive {
-		// "Adaptive" for mstsc: start the session near full screen and let
-		// mstsc renegotiate the desktop resolution as the window is resized
-		// (its native behaviour since Windows 8.1). Legacy "smart sizing"
-		// must stay OFF: it pins the desktop size and only scales the bitmap,
-		// which made adaptive sessions open at a tiny fixed 1280x800 desktop.
-		// The margins keep the window (chrome included) inside the work area
-		// given the 64,64 placement written into the profile.
+		// "Adaptive" for mstsc: open near full screen and let the content
+		// scale with the window. Verified against a real Server 2022 host:
+		// stock mstsc.exe never renegotiates the desktop size on window
+		// resize (dynamic resolution is a Windows App/AVD feature), so
+		// smart sizing - mstsc's own "auto-adjust desktop size" checkbox -
+		// is the only native window-follow. dynamic resolution stays on
+		// for clients that do honour it. Margins keep the window (chrome
+		// included) inside the work area given the 64,64 placement.
 		if aw, ah := platform.WorkArea(); aw >= 1200 && ah >= 900 {
 			width, height = aw-120, ah-140
 		} else {
@@ -2873,6 +2874,7 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 		Width:             width,
 		Height:            height,
 		Fullscreen:        fullscreen,
+		SmartSizing:       adaptive,
 		DynamicResolution: adaptive,
 		Admin:             config.RdpAdminSession,
 	})

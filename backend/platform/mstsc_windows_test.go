@@ -57,16 +57,16 @@ func TestMstscCredentialUser(t *testing.T) {
 // Adaptive mstsc sessions must open windowed at the negotiated size with
 // legacy smart sizing OFF, so mstsc renegotiates the desktop resolution
 // when the user resizes the window instead of pinning a tiny fixed size.
-func TestBuildMstscRdpAdaptiveNoSmartSizing(t *testing.T) {
+func TestBuildMstscRdpFixedVsAdaptiveFlags(t *testing.T) {
 	profile := buildMstscRdp(MstscOptions{Host: "host", Width: 2440, Height: 1300})
-	if strings.Contains(profile, "smart sizing") {
-		t.Fatalf("adaptive profile must not enable legacy smart sizing:\n%s", profile)
+	// A fixed-size profile carries neither adaptive flag.
+	if strings.Contains(profile, "smart sizing") || strings.Contains(profile, "dynamic resolution") {
+		t.Fatalf("fixed-size profile must not carry adaptive flags:\n%s", profile)
 	}
-	if !strings.Contains(buildMstscRdp(MstscOptions{Host: "h", Width: 2440, Height: 1300, DynamicResolution: true}), "dynamic resolution:i:1") {
-		t.Fatal("adaptive profile must enable dynamic resolution")
-	}
-	if strings.Contains(profile, "dynamic resolution") {
-		t.Fatalf("fixed-size profile must not enable dynamic resolution:\n%s", profile)
+	// The adaptive profile (app.go sets both for -2) carries both.
+	adaptive := buildMstscRdp(MstscOptions{Host: "h", Width: 2440, Height: 1300, SmartSizing: true, DynamicResolution: true})
+	if !strings.Contains(adaptive, "smart sizing:i:1") || !strings.Contains(adaptive, "dynamic resolution:i:1") {
+		t.Fatalf("adaptive profile must enable smart sizing + dynamic resolution:\n%s", adaptive)
 	}
 	for _, want := range []string{"screen mode id:i:1", "desktopwidth:i:2440", "desktopheight:i:1300"} {
 		if !strings.Contains(profile, want) {
@@ -88,17 +88,18 @@ func TestWorkAreaReportsRealMonitor(t *testing.T) {
 
 // Full adaptive pipeline on the real machine: WorkArea -> the same size
 // maths app.go LaunchMstsc uses -> buildMstscRdp. The generated profile
-// must carry a near-full-screen desktop and no legacy smart sizing,
-// which is what previously made adaptive mstsc sessions open tiny.
+// must carry a near-full-screen desktop plus smart sizing (the only
+// window-follow stock mstsc.exe supports; verified against Server 2022)
+// and dynamic resolution for clients that honour it.
 func TestMstscAdaptivePipelineProfile(t *testing.T) {
 	aw, ah := WorkArea()
 	if aw < 1200 || ah < 900 {
 		t.Skipf("work area too small to exercise the adaptive path: %dx%d", aw, ah)
 	}
 	w, h := aw-120, ah-140
-	profile := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: w, Height: h, DynamicResolution: true})
-	if strings.Contains(profile, "smart sizing") {
-		t.Fatalf("adaptive profile must not enable smart sizing:\n%s", profile)
+	profile := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: w, Height: h, SmartSizing: true, DynamicResolution: true})
+	if !strings.Contains(profile, "smart sizing:i:1") {
+		t.Fatalf("adaptive profile must enable smart sizing:\n%s", profile)
 	}
 	wantW := "desktopwidth:i:" + strconv.Itoa(w)
 	wantH := "desktopheight:i:" + strconv.Itoa(h)
@@ -109,7 +110,7 @@ func TestMstscAdaptivePipelineProfile(t *testing.T) {
 		t.Fatalf("expected the adaptive size to exceed the old 1280x800 default, got %dx%d", w, h)
 	}
 	if !strings.Contains(profile, "dynamic resolution:i:1") {
-		t.Fatalf("adaptive pipeline must enable dynamic resolution so the session follows the window:\n%s", profile)
+		t.Fatalf("adaptive pipeline must enable dynamic resolution:\n%s", profile)
 	}
 	t.Logf("adaptive profile desktop: %dx%d (work area %dx%d)", w, h, aw, ah)
 }
