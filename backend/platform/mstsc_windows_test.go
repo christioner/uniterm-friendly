@@ -101,5 +101,11 @@ func TestMstscAdaptivePipelineProfile(t *testing.T) {
 	if !strings.Contains(profile, "dynamic resolution:i:1") {
 		t.Fatalf("adaptive pipeline must enable dynamic resolution:\n%s", profile)
 	}
-	t.Logf("adaptive profile desktop: %dx%d", w, h)
+	// The 1920x1080 adaptive variant (-3) uses the same flags with a
+	// larger seed, as wired in app.go LaunchMstsc.
+	big := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: 1920, Height: 1080, SmartSizing: true, DynamicResolution: true})
+	if !strings.Contains(big, "desktopwidth:i:1920") || !strings.Contains(big, "desktopheight:i:1080") || !strings.Contains(big, "smart sizing:i:1") {
+		t.Fatalf("adaptive1920 profile wrong:\n%s", big)
+	}
+	t.Logf("adaptive profile desktop: %dx%d (+ adaptive1920 1920x1080 verified)", w, h)
 }

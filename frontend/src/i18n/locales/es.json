@@ -974,6 +974,7 @@
   "rdp.hintLegacySecurity": "El equipo remoto solo ofrece la seguridad RDP estándar heredada. Seleccione «Seguridad RDP estándar (heredado)» como modo de seguridad de la conexión — el nivel de cifrado (RC4 de 40/56/128 bits o ninguno) lo decide el servidor. Alternativamente, habilite TLS en el equipo remoto (para xrdp: establezca security_layer en negotiate o tls en /etc/xrdp/xrdp.ini y asegúrese de que /etc/xrdp/cert.pem y /etc/xrdp/key.pem existan).",
   "remoteDesktop.resolution": "Resolución",
   "rdp.adaptive": "Adaptativa (sigue la ventana; cambiar el tamaño reconecta)",
+  "rdp.adaptive1920": "Adaptativa 1920×1080",
   "rdp.adaptiveMstsc": "Adaptativa (se abre a 1600×900; el contenido se escala con la ventana)",
   "remoteDesktop.resAdaptive": "Automática",
   "remoteDesktop.zoomFit": "Ajustar a la ventana",

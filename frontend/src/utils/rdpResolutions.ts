@@ -27,13 +27,15 @@ export const RDP_RESOLUTION_PRESETS: RdpResolutionPreset[] = [
 ]
 
 // A resolution choice as carried by rdpFixedWidth/Height: 'adaptive' (-2,
-// desktop follows the window), 'fullscreen' (-1, primary monitor size) or a
-// fixed "WxH" pixel size.
-export type RdpResolutionChoice = 'adaptive' | 'fullscreen' | `${number}x${number}`
+// desktop follows the window, 1600x900 seed), 'adaptive1920' (-3, same
+// follow behaviour with a 1920x1080 seed), 'fullscreen' (-1, primary
+// monitor size) or a fixed "WxH" pixel size.
+export type RdpResolutionChoice = 'adaptive' | 'adaptive1920' | 'fullscreen' | `${number}x${number}`
 
 export function seedResolutionChoice(config: { rdpFixedWidth?: number; rdpFixedHeight?: number } | null | undefined): RdpResolutionChoice {
   const w = config?.rdpFixedWidth
   const h = config?.rdpFixedHeight
+  if (w === -3 || h === -3) return 'adaptive1920'
   if (w === -1 || h === -1) return 'fullscreen'
   if (w && w > 0 && h && h > 0) return `${w}x${h}`
   return 'adaptive'
@@ -42,6 +44,7 @@ export function seedResolutionChoice(config: { rdpFixedWidth?: number; rdpFixedH
 // The rdpFixedWidth/Height sentinel values to persist for a choice.
 export function resolutionSentinels(choice: RdpResolutionChoice): { rdpFixedWidth: number; rdpFixedHeight: number } {
   if (choice === 'adaptive') return { rdpFixedWidth: -2, rdpFixedHeight: -2 }
+  if (choice === 'adaptive1920') return { rdpFixedWidth: -3, rdpFixedHeight: -3 }
   if (choice === 'fullscreen') return { rdpFixedWidth: -1, rdpFixedHeight: -1 }
   const idx = choice.indexOf('x')
   return { rdpFixedWidth: Number(choice.slice(0, idx)), rdpFixedHeight: Number(choice.slice(idx + 1)) }

@@ -2842,18 +2842,23 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 		return fmt.Errorf("not an RDP connection")
 	}
 	fullscreen := config.RdpFixedWidth == -1 || config.RdpFixedHeight == -1
-	adaptive := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2
+	adaptive := config.RdpFixedWidth == -2 || config.RdpFixedHeight == -2 ||
+		config.RdpFixedWidth == -3 || config.RdpFixedHeight == -3
+	adaptive1920 := config.RdpFixedWidth == -3 || config.RdpFixedHeight == -3
 	width, height := config.RdpFixedWidth, config.RdpFixedHeight
 	if adaptive {
-		// "Adaptive" for mstsc: modest 1600x900 seed scaled with the window.
-		// Verified against a real Server 2022 host: stock mstsc.exe never
-		// renegotiates the desktop size on window resize (dynamic resolution
-		// is a Windows App/AVD feature), so smart sizing - mstsc's own
-		// "auto-adjust desktop size" checkbox - is the only native
-		// window-follow. dynamic resolution stays on for clients that honour
-		// it. A near-full-screen seed rendered remote UI too small on
-		// high-DPI scaled displays (user preference), hence 1600x900.
-		width, height = 1600, 900
+		// "Adaptive" for mstsc: modest seed scaled with the window. Verified
+		// against a real Server 2022 host: stock mstsc.exe never renegotiates
+		// the desktop size on window resize (dynamic resolution is a Windows
+		// App/AVD feature), so smart sizing - mstsc's own "auto-adjust
+		// desktop size" checkbox - is the only native window-follow. dynamic
+		// resolution stays on for clients that honour it. Seeds: -2 opens
+		// 1600x900, -3 the 1920x1080 variant (user-selectable).
+		if adaptive1920 {
+			width, height = 1920, 1080
+		} else {
+			width, height = 1600, 900
+		}
 	}
 	if width <= 0 {
 		width = 1280

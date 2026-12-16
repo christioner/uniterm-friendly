@@ -974,6 +974,7 @@
   "rdp.hintLegacySecurity": "L’ordinateur distant n’offre que la sécurité RDP standard héritée. Sélectionnez « Sécurité RDP standard (héritée) » comme mode de sécurité de la connexion — le niveau de chiffrement (RC4 40/56/128 bits ou aucun) est décidé par le serveur. Alternativement, activez TLS sur l’ordinateur distant (pour xrdp : définissez security_layer sur negotiate ou tls dans /etc/xrdp/xrdp.ini et assurez-vous que /etc/xrdp/cert.pem et /etc/xrdp/key.pem existent).",
   "remoteDesktop.resolution": "Résolution",
   "rdp.adaptive": "Adaptatif (suit la fenêtre ; le redimensionnement reconnecte brièvement)",
+  "rdp.adaptive1920": "Adaptative 1920×1080",
   "rdp.adaptiveMstsc": "Adaptative (s’ouvre en 1600×900 ; le contenu s’adapte à la fenêtre)",
   "remoteDesktop.resAdaptive": "Auto",
   "remoteDesktop.zoomFit": "Ajuster à la fenêtre",

@@ -233,7 +233,10 @@ const sessionQuality = ref<RdpQuality>(activeQuality.value)
 // connection; the status bar selector overrides it and persists the choice.
 // Component state, not props.config — the panel holds a snapshot taken at
 // creation and never sees later edits.
-const activeResolution = ref<RdpResolutionChoice>(seedResolutionChoice(props.config))
+// In the embedded engine every adaptive variant follows the viewport; the
+// 1920 seed only matters for mstsc, so map adaptive1920 to adaptive here.
+const activeResolution = ref<RdpResolutionChoice>(
+  seedResolutionChoice(props.config) === 'adaptive1920' ? 'adaptive' : seedResolutionChoice(props.config))
 const sessionResolution = ref<RdpResolutionChoice>(activeResolution.value)
 const currentSessionId = ref<string | null>(props.sessionId)
 const errorMessage = ref<string>('')
@@ -1657,7 +1660,7 @@ watch(() => savedConnection.value?.rdpQuality, (q) => {
   if (next !== activeQuality.value) activeQuality.value = next
 }, { immediate: true })
 watch(() => [savedConnection.value?.rdpFixedWidth, savedConnection.value?.rdpFixedHeight], () => {
-  const next = seedResolutionChoice(savedConnection.value)
+  const next = seedResolutionChoice(savedConnection.value) === 'adaptive1920' ? 'adaptive' : seedResolutionChoice(savedConnection.value)
   if (next !== activeResolution.value) activeResolution.value = next
 }, { immediate: true })
 // Fit/stretch zoom is only offered for fixed/fullscreen resolutions —

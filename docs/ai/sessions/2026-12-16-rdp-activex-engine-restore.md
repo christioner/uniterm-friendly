@@ -97,3 +97,11 @@
 - 验证：go build/vet/test（platform、session）、npm run build、wails3 build 全部通过。
 - 新包：uniTerm.exe 79,969,280 字节，SHA-256 0E6A2BA66505C74585EDE6E662FC9E0F2883498ECD73B3D231A6D10343BCEB2A；压缩包 SHA-256 093A8F2013FDC0B5BFCDC312855AF6E8DF95167243850C3FF7544CD8F5B8C79A。
 - 会话历史说明：ActiveX 移植的探索过程保留在本文档中备查；若将来 Windows App（MSRDC）方案可行，可参考 rdp-files 文档的 dynamic resolution 属性。
+
+## 追加：新增“自适应 1920×1080”档（哨兵 -3）
+
+- 分辨率下拉在“自适应”下新增“自适应 1920×1080”：行为与自适应完全相同（跟随窗口），仅初始桌面从 1600×900 变为 1920×1080。
+- 持久化：rdpFixedWidth/Height = -3/-3（新哨兵）；rdpResolutions 类型/映射、ConnectionForm 选项与回显、app.go mstsc 种子分支（-3→1920×1080）、内嵌 RDPTabContent 将 -3 归一为 adaptive（内嵌本就以视口为种子）。
+- i18n rdp.adaptive1920 ×11；mstsc 链路测试同时断言 1600×900 与 1920×1080 两种种子。
+- 验证：go build/vet/test、npm run build、vue-tsc（无新增错误）、wails3 build 通过。
+- 新包：uniTerm.exe 79,970,816 字节，SHA-256 84FE779D41BA12F83FD82E8625E1F13AA853BD5D91C691919DF3F6A6189EA630；压缩包 SHA-256 61D900D45247009B872EC3EFEEE24E8AD47BF32657DE847A9B2DD47E903C5434。

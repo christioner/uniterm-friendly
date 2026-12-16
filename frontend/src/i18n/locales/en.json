@@ -1048,6 +1048,7 @@
   "rdp.hintLegacySecurity": "The remote computer only offers the legacy standard RDP security. Select “Standard RDP Security (legacy)” as the connection’s security mode — the encryption level (40/56/128-bit RC4 or none) is decided by the server. Alternatively enable TLS on the remote computer (for xrdp: set security_layer to negotiate or tls in /etc/xrdp/xrdp.ini and make sure /etc/xrdp/cert.pem and /etc/xrdp/key.pem exist).",
   "remoteDesktop.resolution": "Resolution",
   "rdp.adaptive": "Adaptive (follows window; resizing briefly reconnects)",
+  "rdp.adaptive1920": "Adaptive 1920×1080",
   "rdp.adaptiveMstsc": "Adaptive (opens at 1600×900; content scales with the window)",
   "remoteDesktop.resAdaptive": "Adaptive",
   "remoteDesktop.zoomFit": "Fit window",

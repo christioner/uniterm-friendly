@@ -974,6 +974,7 @@
   "rdp.hintLegacySecurity": "원격 컴퓨터는 레거시 표준 RDP 보안만 제공합니다. 연결의 보안 모드에서 ‘표준 RDP 보안(레거시)’을 선택하세요. 암호화 수준(RC4 40/56/128비트 또는 없음)은 서버가 결정합니다. 또는 원격 컴퓨터에서 TLS를 활성화하세요(xrdp의 경우: /etc/xrdp/xrdp.ini에서 security_layer를 negotiate 또는 tls로 설정하고 /etc/xrdp/cert.pem과 /etc/xrdp/key.pem이 있는지 확인).",
   "remoteDesktop.resolution": "해상도",
   "rdp.adaptive": "자동 (창에 맞춤, 크기 조절 시 잠시 재연결)",
+  "rdp.adaptive1920": "적응형 1920×1080",
   "rdp.adaptiveMstsc": "적응형(1600×900으로 열리며 내용이 창에 맞춰 확대/축소됨)",
   "remoteDesktop.resAdaptive": "자동",
   "remoteDesktop.zoomFit": "창에 맞춤",

@@ -1594,6 +1594,7 @@ function onSSHAlgoSaved(config: SSHAlgoConfig) {
 }
 
 const RDP_ADAPTIVE_RESOLUTION = 'adaptive'
+const RDP_ADAPTIVE1920_RESOLUTION = 'adaptive1920'
 const RDP_CUSTOM_RESOLUTION = 'custom'
 
 // Default preset list (mstsc-style), shared with the RDP status bar /
@@ -1606,6 +1607,7 @@ const rdpResolutions = RDP_RESOLUTION_PRESETS
 // changes; a const would freeze the language from component-mount time.
 const rdpResolutionOptions = computed(() => [
   { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : 'rdp.adaptive') },
+  { value: 'adaptive1920', label: t('rdp.adaptive1920') },
   { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
   ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: r.label })),
   { value: RDP_CUSTOM_RESOLUTION, label: t('rdp.customResolution') },
@@ -1613,6 +1615,7 @@ const rdpResolutionOptions = computed(() => [
 
 function rdpResolutionKey(w?: number, h?: number): string {
   if (!w || !h || w === -2 || h === -2) return RDP_ADAPTIVE_RESOLUTION
+  if (w === -3 || h === -3) return RDP_ADAPTIVE1920_RESOLUTION
   if (w === -1 || h === -1) return 'fullscreen'
   const match = rdpResolutions.find(r => r.w === w && r.h === h)
   return match ? `${match.w}x${match.h}` : RDP_CUSTOM_RESOLUTION
@@ -1624,10 +1627,11 @@ const rdpCustomHeight = ref(768)
 
 // Keep the form's fixed size fields in sync with the resolution picker.
 watch(rdpResolution, (val) => {
-  if (val === RDP_ADAPTIVE_RESOLUTION || val === 'fullscreen') {
+  if (val === RDP_ADAPTIVE_RESOLUTION || val === RDP_ADAPTIVE1920_RESOLUTION || val === 'fullscreen') {
     // Adaptive (-2) seeds the desktop from the window size (backend),
-    // fullscreen (-1) follows the primary monitor — both are sentinels.
-    const sentinel = val === RDP_ADAPTIVE_RESOLUTION ? -2 : -1
+    // adaptive1920 (-3) is the same follow behaviour with a 1920x1080
+    // seed, fullscreen (-1) follows the primary monitor — all sentinels.
+    const sentinel = val === RDP_ADAPTIVE_RESOLUTION ? -2 : val === RDP_ADAPTIVE1920_RESOLUTION ? -3 : -1
     form.rdpFixedWidth = sentinel
     form.rdpFixedHeight = sentinel
   } else if (val === RDP_CUSTOM_RESOLUTION) {
@@ -1807,9 +1811,11 @@ watch(() => props.editConfig, (config) => {
     rdpResolution.value =
       config.rdpFixedWidth === -2
         ? RDP_ADAPTIVE_RESOLUTION
-        : config.rdpFixedWidth === -1
-          ? 'fullscreen'
-          : rdpResolutionKey(config.rdpFixedWidth, config.rdpFixedHeight)
+        : config.rdpFixedWidth === -3
+          ? RDP_ADAPTIVE1920_RESOLUTION
+          : config.rdpFixedWidth === -1
+            ? 'fullscreen'
+            : rdpResolutionKey(config.rdpFixedWidth, config.rdpFixedHeight)
     if (rdpResolution.value === RDP_CUSTOM_RESOLUTION) {
       rdpCustomWidth.value = config.rdpFixedWidth ?? 1360
       rdpCustomHeight.value = config.rdpFixedHeight ?? 768
