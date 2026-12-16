@@ -1441,7 +1441,7 @@ const form = reactive<ConnectionConfig>({
   rdpEnableNLA: true,
   rdpSecurityMode: 'nla-prefer',
   rdpAdminSession: false,
-  rdpMode: isWindows.value ? 'mstsc' : 'embedded',
+  rdpMode: isWindows.value ? 'activex' : 'embedded',
   rdpQuality: 'balanced',
   rustdeskRendezvousServer: '',
   rustdeskRelayServer: '',
@@ -1947,7 +1947,7 @@ function resetForm() {
   form.rdpEnableNLA = true
   form.rdpSecurityMode = 'nla-prefer'
   form.rdpAdminSession = false
-  form.rdpMode = isWindows.value ? 'mstsc' : 'embedded'
+  form.rdpMode = isWindows.value ? 'activex' : 'embedded'
   form.rdpQuality = 'balanced'
   form.rustdeskRendezvousServer = ''
   form.rustdeskRelayServer = ''

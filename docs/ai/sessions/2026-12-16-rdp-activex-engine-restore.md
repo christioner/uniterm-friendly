@@ -59,3 +59,13 @@
 - rdp.adaptiveMstsc 文案 11 语种同步为“初始 1600×900，画面随窗口缩放”。
 - 验证：go build/vet、go test ./backend/platform（含 1600×900 种子断言）、npm run build 全部通过。
 - 新包：uniTerm.exe 80,045,568 字节，SHA-256 E34B3DA4A9EC21A00359D59A9B2C81798279ED026B0322C57EDC6165C7438AD2；压缩包 SHA-256 9B6C226279D13A03422D489F7D7E32A5418F4B50A547F43027C18416B24D2306。
+
+## 追加：自适应设为默认 + 固定分辨率在 ActiveX 下正确可用
+
+- 用户建议把自适应做成默认。落实：
+  - Windows 上新建/重置 RDP 连接的默认连接方式改为 “RDP 控件 ActiveX”（原为 mstsc）；分辨率默认本就是自适应，无需改。
+  - 已保存连接的 rdpMode 显式值不受影响（旧连接保持原模式）。
+- 固定分辨率在 ActiveX 模式的行为修正：控件按所选尺寸原生大小居中放置于标签区，不再被“填充区域”的跟随逻辑拉伸（拉伸会触发重协商、使固定失效）。
+- 全屏选项（-1）在 ActiveX 下连接成功后自动进入控件原生全屏（仅新连接触发一次，重连/切回标签不强制）。
+- 新包：uniTerm.exe 80,045,568 字节，SHA-256 6E8D6CB2B6F4CECCCB14D2FA9C74CEA209C104AE2AD4DCBD6E5A33D6DED69F12；压缩包 SHA-256 35358C68F31D73FF9C0102950B0AEDBE0B95EAEE6531604AA63DAD2A84ED4A5D。
+- 验证：npm run build、go build 通过；待用户 GUI 实测默认体验。
