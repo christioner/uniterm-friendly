@@ -81,6 +81,13 @@ export async function launchConnection(config: ConnectionConfig, opts: LaunchOpt
   // Resolve credentials first so the TERMSRV/<host> vault entry gets the same
   // final password the built-in RDP path would use.
   const windowsHost = /windows/i.test(navigator.userAgent) || /win32/i.test(navigator.platform)
+  // Legacy saved connections may carry no rdpMode at all; they predate
+  // IronRDP and used the ActiveX control, so default them to activex on
+  // Windows. Both the tab-component routing and the backend session
+  // branch key off this field, so normalise it once here.
+  if (config.type === 'rdp' && !config.rdpMode && windowsHost) {
+    config.rdpMode = 'activex'
+  }
   if (config.type === 'rdp' && config.rdpMode === 'mstsc' && windowsHost) {
     const ready = deps ? await deps.ensureCredentials(config) : config
     if (!ready) return

@@ -1773,7 +1773,7 @@ watch(() => props.editConfig, (config) => {
     // The missing-field default stays true so old connections keep NLA.
     form.rdpSecurityMode = config.rdpSecurityMode ?? (config.rdpEnableNLA === false ? 'tls' : 'nla-prefer')
     form.rdpAdminSession = config.rdpAdminSession ?? false
-    form.rdpMode = config.rdpMode ?? 'embedded'
+    form.rdpMode = config.rdpMode ?? (isWindows.value ? 'activex' : 'embedded')
     // Older connections predate the tier field; they get the default tier.
     form.rdpQuality = config.rdpQuality ?? 'balanced'
     form.rustdeskRendezvousServer = config.rustdeskRendezvousServer ?? ''
