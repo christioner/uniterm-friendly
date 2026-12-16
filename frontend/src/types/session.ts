@@ -72,7 +72,7 @@ export interface ConnectionConfig {
   rdpAdminSession?: boolean
   // Windows RDP launch path: 'embedded' keeps the built-in IronRDP tab;
   // 'mstsc' delegates to the system Remote Desktop client with auto-logon.
-  rdpMode?: 'embedded' | 'mstsc'
+  rdpMode?: 'embedded' | 'activex' | 'mstsc'
   // Graphics/network profile tier: 'high' (LAN experience), 'balanced'
   // (default, broadband: wallpaper/theming off), 'low' (modem profile for
   // low-bandwidth links). Maps to the RDP connection_type + performance flags.

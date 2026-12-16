@@ -981,6 +981,7 @@
   "remoteDesktop.resolution": "解析度",
   "rdp.adaptive": "自適應（跟隨視窗，調整大小會短暫重連）",
   "rdp.adaptiveMstsc": "自適應（初始接近全螢幕，畫面隨視窗縮放）",
+  "rdp.adaptiveActiveX": "自適應（桌面解析度即時跟隨視窗）",
   "remoteDesktop.resAdaptive": "自適應",
   "remoteDesktop.zoomFit": "適應視窗",
   "remoteDesktop.zoomStretch": "拉伸",
@@ -2778,5 +2779,6 @@
   "conn.rustdeskLaunchFailed": "啟動 RustDesk 失敗",
   "conn.rustdeskRemoteIdRequired": "請填寫 RustDesk ID",
   "conn.rustdeskPasswordHint": "連線密碼在 RustDesk 視窗中輸入，uniTerm 不代為傳遞。",
+  "conn.rdpModeActiveX": "RDP 控件 ActiveX（解析度跟隨視窗，僅 Windows）",
   "sidebar.connectRustDesk": "連線 RustDesk"
 }

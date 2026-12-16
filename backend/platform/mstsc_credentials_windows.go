@@ -87,7 +87,9 @@ func deleteMstscCredential(host string) {
 
 func syncMstscCredential(host, domain, user, password string) {
 	if password == "" {
-		deleteMstscCredential(host)
+		// Keep any existing TERMSRV vault entry (e.g. created by mstsc's
+		// own "Remember credentials"): deleting it here silently kills
+		// NLA auto-logon for connections without a stored password.
 		return
 	}
 	if err := saveMstscCredential(host, domain, user, password); err != nil {

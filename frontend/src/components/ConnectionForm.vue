@@ -595,6 +595,7 @@
                 <template v-if="form.type === 'rdp'">
                   <el-form-item v-if="isWindows" :label="t('conn.rdpMode')">
                     <el-select v-model="form.rdpMode" style="width: 100%">
+                      <el-option value="activex" :label="t('conn.rdpModeActiveX')" />
                       <el-option value="embedded" :label="t('conn.rdpModeEmbedded')" />
                       <el-option value="mstsc" :label="t('conn.rdpModeMstsc')" />
                     </el-select>
@@ -1604,7 +1605,7 @@ const rdpResolutions = RDP_RESOLUTION_PRESETS
 // computed (not a plain const) so the labels re-evaluate when the UI locale
 // changes; a const would freeze the language from component-mount time.
 const rdpResolutionOptions = computed(() => [
-  { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : 'rdp.adaptive') },
+  { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : form.rdpMode === 'activex' ? 'rdp.adaptiveActiveX' : 'rdp.adaptive') },
   { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
   ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: r.label })),
   { value: RDP_CUSTOM_RESOLUTION, label: t('rdp.customResolution') },

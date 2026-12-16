@@ -975,6 +975,7 @@
   "remoteDesktop.resolution": "Độ phân giải",
   "rdp.adaptive": "Tự thích ứng (theo cửa sổ; thay đổi kích thước sẽ kết nối lại trong giây lát)",
   "rdp.adaptiveMstsc": "Thích ứng (mở gần toàn màn hình; nội dung co giãn theo cửa sổ)",
+  "rdp.adaptiveActiveX": "Thích ứng (độ phân giải theo cửa sổ tức thời)",
   "remoteDesktop.resAdaptive": "Tự động",
   "remoteDesktop.zoomFit": "Vừa cửa sổ",
   "remoteDesktop.zoomStretch": "Kéo giãn",
@@ -2774,5 +2775,6 @@
   "conn.rustdeskLaunchFailed": "Không thể khởi chạy RustDesk",
   "conn.rustdeskRemoteIdRequired": "Cần có RustDesk ID",
   "conn.rustdeskPasswordHint": "Mật khẩu kết nối được nhập trong cửa sổ RustDesk; uniTerm không truyền mật khẩu này.",
+  "conn.rdpModeActiveX": "Điều khiển RDP ActiveX (độ phân giải theo cửa sổ, chỉ Windows)",
   "sidebar.connectRustDesk": "Kết nối RustDesk"
 }

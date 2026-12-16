@@ -81,6 +81,15 @@ func (a *App) CreateSession(sessionType string, config session.ConnectionConfig)
 	if setter, ok := s.(interface{ SetLogIdentity(string, string) }); ok {
 		setter.SetLogIdentity(config.Name, config.Host)
 	}
+	// ActiveX RDP sessions embed the mstscax control as a child of the main
+	// native window; hand it the HWND and surface fullscreen-exit to the UI.
+	if ax, ok := s.(*session.ActiveXRDPSession); ok {
+		ax.SetParentHwnd(a.ensureMainWindowHwnd())
+		ax.SetOnFullScreenExit(func() {
+			a.emit("rdp:fullscreen-exit", s.ID())
+		})
+	}
+
 	log.Writef("[CreateSession] session created, id=%s", s.ID())
 	// Record the LogOnConnect preference synchronously so the frontend's
 	// subsequent RegisterSessionForPanel can consult it — the actual

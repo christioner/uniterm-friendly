@@ -975,6 +975,7 @@
   "remoteDesktop.resolution": "解像度",
   "rdp.adaptive": "自動（ウィンドウに合わせる、サイズ変更時に再接続）",
   "rdp.adaptiveMstsc": "自動調整（ほぼ全画面で開き、コンテンツをウィンドウに合わせて拡大縮小）",
+  "rdp.adaptiveActiveX": "自動調整（デスクトップ解像度がウィンドウにリアルタイムで追従）",
   "remoteDesktop.resAdaptive": "自動",
   "remoteDesktop.zoomFit": "画面に合わせる",
   "remoteDesktop.zoomStretch": "引き伸ばし",
@@ -2774,5 +2775,6 @@
   "conn.rustdeskLaunchFailed": "RustDesk の起動に失敗しました",
   "conn.rustdeskRemoteIdRequired": "RustDesk ID は必須です",
   "conn.rustdeskPasswordHint": "接続パスワードは RustDesk ウィンドウで入力します。uniTerm からは渡しません。",
+  "conn.rdpModeActiveX": "RDPコントロール ActiveX（解像度をウィンドウに追従、Windows のみ）",
   "sidebar.connectRustDesk": "RustDesk に接続"
 }

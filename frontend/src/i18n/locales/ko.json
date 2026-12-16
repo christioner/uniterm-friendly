@@ -975,6 +975,7 @@
   "remoteDesktop.resolution": "해상도",
   "rdp.adaptive": "자동 (창에 맞춤, 크기 조절 시 잠시 재연결)",
   "rdp.adaptiveMstsc": "적응형(전체 화면 크기로 열리며 내용이 창에 맞춰 확대/축소됨)",
+  "rdp.adaptiveActiveX": "적응형(바탕화면 해상도가 창을 실시간으로 추적)",
   "remoteDesktop.resAdaptive": "자동",
   "remoteDesktop.zoomFit": "창에 맞춤",
   "remoteDesktop.zoomStretch": "늘리기",
@@ -2774,5 +2775,6 @@
   "conn.rustdeskLaunchFailed": "RustDesk 시작 실패",
   "conn.rustdeskRemoteIdRequired": "RustDesk ID는 필수입니다",
   "conn.rustdeskPasswordHint": "연결 비밀번호는 RustDesk 창에서 입력하며 uniTerm은 전달하지 않습니다.",
+  "conn.rdpModeActiveX": "RDP 컨트롤 ActiveX(해상도 창 추적, Windows 전용)",
   "sidebar.connectRustDesk": "RustDesk 연결"
 }
