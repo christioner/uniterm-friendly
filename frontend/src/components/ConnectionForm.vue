@@ -595,7 +595,6 @@
                 <template v-if="form.type === 'rdp'">
                   <el-form-item v-if="isWindows" :label="t('conn.rdpMode')">
                     <el-select v-model="form.rdpMode" style="width: 100%">
-                      <el-option value="activex" :label="t('conn.rdpModeActiveX')" />
                       <el-option value="embedded" :label="t('conn.rdpModeEmbedded')" />
                       <el-option value="mstsc" :label="t('conn.rdpModeMstsc')" />
                     </el-select>
@@ -605,7 +604,7 @@
                   <el-form-item :label="t('conn.rdpDomain')">
                     <el-input v-model="form.rdpDomain" placeholder="e.g. WORKGROUP or WIN-ABC123" />
                   </el-form-item>
-                  <el-form-item :label="form.rdpMode === 'activex' ? t('conn.rdpInitialResolution') : t('remoteDesktop.resolution')">
+                  <el-form-item :label="t('remoteDesktop.resolution')">
                     <el-select v-model="rdpResolution" placeholder="1280×720">
                       <el-option
                         v-for="r in rdpResolutionOptions"
@@ -615,7 +614,6 @@
                       />
                     </el-select>
 
-                    <div v-if="form.rdpMode === 'activex'" class="field-hint">{{ t('conn.rdpActiveXResHint') }}</div>
                   </el-form-item>
                   <el-form-item v-if="rdpResolution === RDP_CUSTOM_RESOLUTION" :label="t('rdp.customResolution')">
                     <div class="rdp-custom-resolution">
@@ -1443,7 +1441,7 @@ const form = reactive<ConnectionConfig>({
   rdpEnableNLA: true,
   rdpSecurityMode: 'nla-prefer',
   rdpAdminSession: false,
-  rdpMode: isWindows.value ? 'activex' : 'embedded',
+  rdpMode: isWindows.value ? 'mstsc' : 'embedded',
   rdpQuality: 'balanced',
   rustdeskRendezvousServer: '',
   rustdeskRelayServer: '',
@@ -1606,18 +1604,12 @@ const rdpResolutions = RDP_RESOLUTION_PRESETS
 
 // computed (not a plain const) so the labels re-evaluate when the UI locale
 // changes; a const would freeze the language from component-mount time.
-const rdpResolutionOptions = computed(() => {
-  // ActiveX renegotiates live for every size, so the dropdown lists each
-  // preset AS an adaptive variant ("Adaptive 1920x1080") instead of a
-  // separate fixed/adaptive split.
-  const ax = form.rdpMode === 'activex'
-  return [
-    { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : ax ? 'rdp.adaptiveActiveX' : 'rdp.adaptive') },
-    { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
-    ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: ax ? t('rdp.adaptiveWithSize', { size: r.label }) : r.label })),
-    { value: RDP_CUSTOM_RESOLUTION, label: ax ? t('rdp.adaptiveCustom') : t('rdp.customResolution') },
-  ]
-})
+const rdpResolutionOptions = computed(() => [
+  { value: 'adaptive', label: t(form.rdpMode === 'mstsc' ? 'rdp.adaptiveMstsc' : 'rdp.adaptive') },
+  { value: 'fullscreen', label: t('remoteDesktop.fullscreen') },
+  ...rdpResolutions.map(r => ({ value: `${r.w}x${r.h}`, label: r.label })),
+  { value: RDP_CUSTOM_RESOLUTION, label: t('rdp.customResolution') },
+])
 
 function rdpResolutionKey(w?: number, h?: number): string {
   if (!w || !h || w === -2 || h === -2) return RDP_ADAPTIVE_RESOLUTION
@@ -1773,7 +1765,7 @@ watch(() => props.editConfig, (config) => {
     // The missing-field default stays true so old connections keep NLA.
     form.rdpSecurityMode = config.rdpSecurityMode ?? (config.rdpEnableNLA === false ? 'tls' : 'nla-prefer')
     form.rdpAdminSession = config.rdpAdminSession ?? false
-    form.rdpMode = config.rdpMode ?? (isWindows.value ? 'activex' : 'embedded')
+    form.rdpMode = config.rdpMode ?? 'embedded'
     // Older connections predate the tier field; they get the default tier.
     form.rdpQuality = config.rdpQuality ?? 'balanced'
     form.rustdeskRendezvousServer = config.rustdeskRendezvousServer ?? ''
@@ -1955,7 +1947,7 @@ function resetForm() {
   form.rdpEnableNLA = true
   form.rdpSecurityMode = 'nla-prefer'
   form.rdpAdminSession = false
-  form.rdpMode = isWindows.value ? 'activex' : 'embedded'
+  form.rdpMode = isWindows.value ? 'mstsc' : 'embedded'
   form.rdpQuality = 'balanced'
   form.rustdeskRendezvousServer = ''
   form.rustdeskRelayServer = ''

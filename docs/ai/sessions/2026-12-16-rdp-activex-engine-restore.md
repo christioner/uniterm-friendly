@@ -86,3 +86,14 @@
 - RDPActiveXTabContent 状态栏同步显示“自适应 W×H”。
 - 新增 i18n 键 rdp.adaptiveWithSize / rdp.adaptiveCustom ×11。
 - 新包：uniTerm.exe 80,049,664 字节，SHA-256 8EE4643BABC004623BDCD6EB9065FE6EF8E0EF3D225098085D53055FD53B377F；压缩包 SHA-256 0D24841498C38FB8E7A17767A32F6572D98DAD13559B87A9993402567FDE57ED。
+
+## 最终决定：按用户要求移除 ActiveX 模式（保留其余全部改动）
+
+- 用户结论“算了，取消activex！其他维持不变”。已完整回退：
+  - 删除 backend/session/rdp_activex_windows.go、rdp_activex_stub.go、rdp_activex_credentials_windows.go、app_rdp_activex.go、RDPActiveXTabContent.vue。
+  - manager.go / app_terminal.go / App.vue / connectionLauncher.ts / types/session.ts / ConnectionForm.vue 中 activex 接线与默认值全部还原（Windows 默认仍为 mstsc）。
+  - 11 语种删除 6 个 ActiveX 词条；go-ole 经 go mod tidy 回到 indirect；绑定重新生成（RDP* 原生窗口方法已消失）。
+- 保留的成果：mstsc 自适应=1600×900 初始 + smart sizing 缩放跟随 + dynamic resolution；rdp.adaptiveMstsc 文案；空密码不再误删 TERMSRV 凭据；RustDesk 全部功能。
+- 验证：go build/vet/test（platform、session）、npm run build、wails3 build 全部通过。
+- 新包：uniTerm.exe 79,969,280 字节，SHA-256 0E6A2BA66505C74585EDE6E662FC9E0F2883498ECD73B3D231A6D10343BCEB2A；压缩包 SHA-256 093A8F2013FDC0B5BFCDC312855AF6E8DF95167243850C3FF7544CD8F5B8C79A。
+- 会话历史说明：ActiveX 移植的探索过程保留在本文档中备查；若将来 Windows App（MSRDC）方案可行，可参考 rdp-files 文档的 dynamic resolution 属性。

@@ -34,11 +34,7 @@ func (sm *SessionManager) Create(sessionType string, config ConnectionConfig) (S
 	case "scp":
 		s = NewSCPSession(config.ID)
 	case "rdp":
-		if config.RdpMode == "activex" {
-			s = NewActiveXRDPSession(config.ID)
-		} else {
-			s = NewRDPSession(config.ID)
-		}
+		s = NewRDPSession(config.ID)
 
 	case "vnc":
 		s = NewVNCSession(config.ID)

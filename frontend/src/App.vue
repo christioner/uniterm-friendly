@@ -55,13 +55,6 @@
               :key="activeTab.id"
               :panel-id="activeTab.panelId"
             />
-            <RDPActiveXTabContent
-              v-else-if="activeTab.type === 'rdp' && getPanelConfig(activeTab.panelId)?.rdpMode === 'activex'"
-              :key="activeTab.id"
-              :panel-id="activeTab.panelId"
-              :config="getPanelConfig(activeTab.panelId)"
-              :session-id="getPanelSessionId(activeTab.panelId)"
-            />
             <RDPTabContent
               v-else-if="activeTab.type === 'rdp'"
               :key="activeTab.id"
@@ -253,7 +246,6 @@ import LocalServices from './components/localsrv/LocalServices.vue'
 import WorkspaceContent from './components/WorkspaceContent.vue'
 import FileTabContent from './components/FileTabContent.vue'
 import RDPTabContent from './components/RDPTabContent.vue'
-import RDPActiveXTabContent from './components/RDPActiveXTabContent.vue'
 import VNCTabContent from './components/VNCTabContent.vue'
 import BrowserTabContent from './components/BrowserTabContent.vue'
 import SPICETabContent from './components/SPICETabContent.vue'

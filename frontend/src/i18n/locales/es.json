@@ -975,11 +975,6 @@
   "remoteDesktop.resolution": "Resolución",
   "rdp.adaptive": "Adaptativa (sigue la ventana; cambiar el tamaño reconecta)",
   "rdp.adaptiveMstsc": "Adaptativa (se abre a 1600×900; el contenido se escala con la ventana)",
-  "rdp.adaptiveActiveX": "Adaptativa (predeterminada, inicia en 1600×900)",
-  "rdp.adaptiveWithSize": "Adaptativa {size}",
-  "rdp.adaptiveCustom": "Adaptativa (personalizada…)",
-  "conn.rdpInitialResolution": "Resolución inicial (sigue la ventana tras conectar)",
-  "conn.rdpActiveXResHint": "En modo ActiveX, el tamaño elegido solo fija el escritorio al conectar; luego la resolución sigue la ventana en tiempo real.",
   "remoteDesktop.resAdaptive": "Automática",
   "remoteDesktop.zoomFit": "Ajustar a la ventana",
   "remoteDesktop.zoomStretch": "Estirar",
@@ -2779,6 +2774,5 @@
   "conn.rustdeskLaunchFailed": "Error al iniciar RustDesk",
   "conn.rustdeskRemoteIdRequired": "El ID de RustDesk es obligatorio",
   "conn.rustdeskPasswordHint": "La contraseña de conexión se introduce en la ventana de RustDesk; uniTerm no la transmite.",
-  "conn.rdpModeActiveX": "Control RDP ActiveX (la resolución sigue la ventana, solo Windows)",
   "sidebar.connectRustDesk": "Conectar RustDesk"
 }
