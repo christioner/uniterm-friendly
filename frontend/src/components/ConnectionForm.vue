@@ -605,7 +605,7 @@
                   <el-form-item :label="t('conn.rdpDomain')">
                     <el-input v-model="form.rdpDomain" placeholder="e.g. WORKGROUP or WIN-ABC123" />
                   </el-form-item>
-                  <el-form-item :label="t('remoteDesktop.resolution')">
+                  <el-form-item :label="form.rdpMode === 'activex' ? t('conn.rdpInitialResolution') : t('remoteDesktop.resolution')">
                     <el-select v-model="rdpResolution" placeholder="1280×720">
                       <el-option
                         v-for="r in rdpResolutionOptions"
@@ -614,6 +614,8 @@
                         :value="r.value"
                       />
                     </el-select>
+
+                    <div v-if="form.rdpMode === 'activex'" class="field-hint">{{ t('conn.rdpActiveXResHint') }}</div>
                   </el-form-item>
                   <el-form-item v-if="rdpResolution === RDP_CUSTOM_RESOLUTION" :label="t('rdp.customResolution')">
                     <div class="rdp-custom-resolution">

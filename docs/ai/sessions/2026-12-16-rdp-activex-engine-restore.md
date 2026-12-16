@@ -69,3 +69,12 @@
 - 全屏选项（-1）在 ActiveX 下连接成功后自动进入控件原生全屏（仅新连接触发一次，重连/切回标签不强制）。
 - 新包：uniTerm.exe 80,045,568 字节，SHA-256 6E8D6CB2B6F4CECCCB14D2FA9C74CEA209C104AE2AD4DCBD6E5A33D6DED69F12；压缩包 SHA-256 35358C68F31D73FF9C0102950B0AEDBE0B95EAEE6531604AA63DAD2A84ED4A5D。
 - 验证：npm run build、go build 通过；待用户 GUI 实测默认体验。
+
+## 追加：ActiveX 模式统一为“分辨率仅作初始值，连接后一律跟随窗口”
+
+- 用户澄清需求：不必区分自适应/固定两种行为；分辨率下拉只决定打开时的初始桌面大小，连接后所有取值都实时跟随窗口。
+- 组件移除固定尺寸的居中放置分支，控件始终铺满标签区（mstscax 原生实时重协商，天然满足）。
+- 表单在 ActiveX 模式下将该项标签改为“初始分辨率（连接后跟随窗口）”并附说明提示；自适应选项文案改为“自适应（默认，初始 1600×900）”。
+- 新增 conn.rdpInitialResolution、conn.rdpActiveXResHint 两键并更新 rdp.adaptiveActiveX，11 语种全部完成。
+- 全屏（-1）仍自动进入控件原生全屏；退出全屏后恢复跟随。
+- 新包：uniTerm.exe 80,048,640 字节，SHA-256 2B5108593E76F1F009A279A2A672CDC39F8EB0229A9449E34C35B9B7ABF04F26；压缩包 SHA-256 735E8E8DFD50CA192E2CF9235ABC7D14821972EA7A9788E0376D1227E262F1C7。

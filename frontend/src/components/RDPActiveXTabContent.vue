@@ -134,25 +134,15 @@ function syncPosition() {
   const rect = area.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return
   const dpr = window.devicePixelRatio || 1
-  const aw = Math.round(rect.width * dpr)
-  const ah = Math.round(rect.height * dpr)
-  const fw = props.config?.rdpFixedWidth ?? 0
-  const fh = props.config?.rdpFixedHeight ?? 0
-  let x = Math.round(rect.left * dpr)
-  let y = Math.round(rect.top * dpr)
-  let w = aw
-  let h = ah
-  if (fw > 0 && fh > 0) {
-    // Fixed desktop size: keep the control at its native size centered in
-    // the area. Resizing it would renegotiate the session and silently
-    // turn "fixed" into adaptive, so placement must not stretch it.
-    w = fw
-    h = fh
-    x += Math.max(0, Math.round((aw - fw) / 2))
-    y += Math.max(0, Math.round((ah - fh) / 2))
-  }
+  // The control always fills the tab area: the configured resolution is
+  // only the connect-time seed, and mstscax renegotiates the session
+  // resolution live from then on (adaptive for every choice).
   try {
-    RDPSetPosition(sid, x, y, w, h)
+    RDPSetPosition(sid,
+      Math.round(rect.left * dpr),
+      Math.round(rect.top * dpr),
+      Math.round(rect.width * dpr),
+      Math.round(rect.height * dpr))
   } catch (_) {}
 }
 
