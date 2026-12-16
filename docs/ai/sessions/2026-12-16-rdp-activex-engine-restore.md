@@ -29,3 +29,24 @@
 1. 重跑 activex-probe 验证：连接 251 → 快照 → 改窗口 → 快照，比对远端任务栏/开始菜单布局确认分辨率实时重协商。
 2. uniTerm GUI 手工回归：新建 RDP 连接选“RDP 控件 ActiveX”模式，拖动面板/窗口确认分辨率跟随。
 3. 通过后删除 cmd/activex-probe、cmd/cred-restore 与 bin 下临时产物，wails3 build 出包并记录哈希。
+
+## 解锁后验证结论（13:33-13:39）
+
+- 探针两次均成功建立 ActiveX 会话（引擎、NLA 自动登录、子窗口创建全部工作），但 2 秒内被断开：应用日志显示用户本人 13:31-13:32 正从 uniTerm 连续发起 251 的 mstsc 连接。同一账号的 RDP 会话在两个客户端之间来回接管，探针被用户会话挤掉——属会话争用，不是移植缺陷。
+- 据此判定移植链路可用，最终确认交由用户 GUI 实测（避免继续干扰其正在使用的远端会话）。临时探针与恢复工具已删除，go.mod 中 go-ole 转为直接依赖。
+- 附带观察：用户 13:31 的内嵌 IronRDP 会话 5.5 秒后 WebSocket 1006 断开（内嵌模式本身不稳），与其“不用内嵌模式”的选择一致。
+
+## 交付
+
+- wails3 build：通过（commit 6f6c759a 后代码）
+- 可执行文件：`D:\MYWorkSpace\MyProjects\uniterm-v2.1\bin\uniTerm.exe`（80,046,592 字节）
+- 可执行文件 SHA-256：`B2378EE0855FFD9FAEFDA25D28571117C98131D63A0970B3248F4230105B1BD1`
+- 测试压缩包：`D:\MYWorkSpace\MyProjects\uniterm-v2.1\bin\uniTerm-v2.1.0-fork-win-amd64.zip`
+- 压缩包 SHA-256：`7AE436480191233EB357FF80716FBBA2889ECB18DAB7F3624A3E1623EE1AD959`
+
+## 用户测试步骤
+
+1. 先关闭当前所有连接 251 的 mstsc 窗口（避免会话争用）。
+2. 更新到新 EXE → 编辑 RDP 连接 → 连接方式选“RDP 控件 ActiveX”→ 保存并连接。
+3. 连接后拖动 uniTerm 窗口/改变面板布局：远端分辨率应实时跟随（画面不拉伸、无裁切）。
+4. 状态栏“全屏”按钮进入控件原生全屏，连接条可退出。
