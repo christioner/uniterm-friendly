@@ -63,6 +63,9 @@ func buildMstscRdp(opts MstscOptions) string {
 	if opts.SmartSizing {
 		lines = append(lines, "smart sizing:i:1")
 	}
+	if opts.DynamicResolution && !opts.Fullscreen {
+		lines = append(lines, "dynamic resolution:i:1")
+	}
 	return strings.Join(lines, "\r\n")
 }
 

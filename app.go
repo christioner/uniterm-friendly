@@ -2865,15 +2865,16 @@ func (a *App) LaunchMstsc(config session.ConnectionConfig) error {
 		height = 800
 	}
 	return platform.LaunchMstsc(platform.MstscOptions{
-		Host:        config.Host,
-		Port:        config.Port,
-		User:        config.User,
-		Domain:      config.RdpDomain,
-		Password:    config.Password,
-		Width:       width,
-		Height:      height,
-		Fullscreen:  fullscreen,
-		Admin:       config.RdpAdminSession,
+		Host:              config.Host,
+		Port:              config.Port,
+		User:              config.User,
+		Domain:            config.RdpDomain,
+		Password:          config.Password,
+		Width:             width,
+		Height:            height,
+		Fullscreen:        fullscreen,
+		DynamicResolution: adaptive,
+		Admin:             config.RdpAdminSession,
 	})
 }
 

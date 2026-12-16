@@ -62,6 +62,12 @@ func TestBuildMstscRdpAdaptiveNoSmartSizing(t *testing.T) {
 	if strings.Contains(profile, "smart sizing") {
 		t.Fatalf("adaptive profile must not enable legacy smart sizing:\n%s", profile)
 	}
+	if !strings.Contains(buildMstscRdp(MstscOptions{Host: "h", Width: 2440, Height: 1300, DynamicResolution: true}), "dynamic resolution:i:1") {
+		t.Fatal("adaptive profile must enable dynamic resolution")
+	}
+	if strings.Contains(profile, "dynamic resolution") {
+		t.Fatalf("fixed-size profile must not enable dynamic resolution:\n%s", profile)
+	}
 	for _, want := range []string{"screen mode id:i:1", "desktopwidth:i:2440", "desktopheight:i:1300"} {
 		if !strings.Contains(profile, want) {
 			t.Fatalf("adaptive profile missing %q:\n%s", want, profile)
@@ -90,7 +96,7 @@ func TestMstscAdaptivePipelineProfile(t *testing.T) {
 		t.Skipf("work area too small to exercise the adaptive path: %dx%d", aw, ah)
 	}
 	w, h := aw-120, ah-140
-	profile := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: w, Height: h})
+	profile := buildMstscRdp(MstscOptions{Host: "10.0.0.9", Port: 3389, User: "tester", Width: w, Height: h, DynamicResolution: true})
 	if strings.Contains(profile, "smart sizing") {
 		t.Fatalf("adaptive profile must not enable smart sizing:\n%s", profile)
 	}
@@ -101,6 +107,9 @@ func TestMstscAdaptivePipelineProfile(t *testing.T) {
 	}
 	if w <= 1280 || h <= 800 {
 		t.Fatalf("expected the adaptive size to exceed the old 1280x800 default, got %dx%d", w, h)
+	}
+	if !strings.Contains(profile, "dynamic resolution:i:1") {
+		t.Fatalf("adaptive pipeline must enable dynamic resolution so the session follows the window:\n%s", profile)
 	}
 	t.Logf("adaptive profile desktop: %dx%d (work area %dx%d)", w, h, aw, ah)
 }

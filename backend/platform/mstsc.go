@@ -16,6 +16,9 @@ type MstscOptions struct {
 	Fullscreen bool
 	// SmartSizing lets the remote desktop scale inside a resizable window.
 	SmartSizing bool
+	// DynamicResolution writes "dynamic resolution:i:1" so the session
+	// resolution renegotiates live when the mstsc window is resized (RDP 8.1+).
+	DynamicResolution bool
 	// Admin connects to the server console session (mstsc /admin).
 	Admin bool
 }
