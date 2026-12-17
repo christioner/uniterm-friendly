@@ -105,3 +105,10 @@
 - i18n rdp.adaptive1920 ×11；mstsc 链路测试同时断言 1600×900 与 1920×1080 两种种子。
 - 验证：go build/vet/test、npm run build、vue-tsc（无新增错误）、wails3 build 通过。
 - 新包：uniTerm.exe 79,970,816 字节，SHA-256 84FE779D41BA12F83FD82E8625E1F13AA853BD5D91C691919DF3F6A6189EA630；压缩包 SHA-256 61D900D45247009B872EC3EFEEE24E8AD47BF32657DE847A9B2DD47E903C5434。
+
+## 2026-12-17：macOS 支持搁置（用户决定）
+
+- 用户想在 Mac 上使用但无苹果开发者证书。调查结论：项目自带 build.yml（GitHub 免费 macOS runner 构建 darwin universal + ad-hoc 签名，无需证书），GOOS=darwin 编译已验证通过；mstsc/RustDesk 外部启动为 Windows 专属，其余功能跨平台可用。
+- 分发限制：无公证则下载包带 quarantine 标记，右键打开或 xattr -dr 可解；正式分发才需开发者账号签名+公证。
+- 用户决定先搁置。需要时两条路径：网页 Actions 手动 preview，或推 v* tag 触发正式构建（fork 仓库 Actions 若未启用需先在网页启用）。
+
