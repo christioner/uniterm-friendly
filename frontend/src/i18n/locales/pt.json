@@ -222,6 +222,7 @@
   "conn.localTerminal": "Local",
   "conn.startLocalTerminal": "Terminal local",
   "conn.shell": "Tipo de terminal",
+  "conn.shellRunAsAdmin": "Executar como administrador",
   "conn.shellArgs": "Argumentos de inicialização",
   "conn.shellArgsPlaceholder": "Argumentos de linha de comando extras, ex.: -NoExit ou um programa com seus parâmetros",
   "conn.workingDir": "Diretório de trabalho",

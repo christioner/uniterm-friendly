@@ -44,6 +44,21 @@ export function getShellLabel(path: string, emptyFallback = ''): string {
   return shellBasename(path)
 }
 
+/** True when the shell path carries the admin:// elevation prefix. */
+export function isAdminShell(path?: string): boolean {
+  return !!path && path.toLowerCase().startsWith('admin://')
+}
+
+/** Removes the admin:// elevation prefix, else returns the path unchanged. */
+export function stripAdminPrefix(path?: string): string {
+  return isAdminShell(path) ? path!.slice(8) : (path || '')
+}
+
+/** Idempotently adds the admin:// elevation prefix to a shell path. */
+export function withAdminPrefix(path: string): string {
+  return isAdminShell(path) ? path : 'admin://' + path
+}
+
 /** Parses the distro name from a `wsl://<distro>` shell path, else null. */
 export function parseWslFromShell(shellPath?: string): string | null {
   if (shellPath && shellPath.toLowerCase().startsWith('wsl://')) {

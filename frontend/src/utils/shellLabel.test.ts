@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getShellLabel } from './shellLabel'
+import { getShellLabel , withAdminPrefix, stripAdminPrefix, isAdminShell } from './shellLabel'
 
 describe('getShellLabel', () => {
   it('returns the empty fallback for an empty path', () => {
@@ -59,5 +59,28 @@ describe('getShellLabel', () => {
 
   it('falls back to the basename for unrecognized shells', () => {
     expect(getShellLabel('C:\\tools\\fish.exe')).toBe('fish')
+  })
+})
+
+describe('admin:// shell prefix helpers', () => {
+  it('isAdminShell detects the prefix case-insensitively', () => {
+    expect(isAdminShell('admin://powershell.exe')).toBe(true)
+    expect(isAdminShell('ADMIN://cmd.exe')).toBe(true)
+    expect(isAdminShell('powershell.exe')).toBe(false)
+    expect(isAdminShell('')).toBe(false)
+    expect(isAdminShell(undefined)).toBe(false)
+  })
+
+  it('stripAdminPrefix removes only the prefix', () => {
+    expect(stripAdminPrefix('admin://powershell.exe')).toBe('powershell.exe')
+    expect(stripAdminPrefix('ADMIN://cmd.exe')).toBe('cmd.exe')
+    expect(stripAdminPrefix('powershell.exe')).toBe('powershell.exe')
+    expect(stripAdminPrefix('')).toBe('')
+  })
+
+  it('withAdminPrefix is idempotent', () => {
+    expect(withAdminPrefix('powershell.exe')).toBe('admin://powershell.exe')
+    expect(withAdminPrefix('admin://powershell.exe')).toBe('admin://powershell.exe')
+    expect(withAdminPrefix('clink://profile')).toBe('admin://clink://profile')
   })
 })

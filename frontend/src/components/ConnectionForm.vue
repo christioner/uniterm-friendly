@@ -292,6 +292,18 @@
                   :value="sh.value"
                 />
               </el-select>
+              <el-switch
+                v-if="form.type === 'local' && isWindows"
+                :model-value="shellRunAsAdmin"
+                :disabled="!form.shellPath"
+                style="margin-left: 0.75rem"
+                @change="onShellAdminToggle"
+              />
+              <span
+                v-if="form.type === 'local' && isWindows"
+                class="field-hint"
+                style="margin-left: 0.5rem"
+              >{{ t('conn.shellRunAsAdmin') }}</span>
             </el-form-item>
             <template v-if="form.type === 'serial'">
               <el-form-item :label="t('serial.portLabel')" required>
@@ -957,6 +969,7 @@ import { reactive, computed, watch, ref, nextTick, onMounted } from 'vue'
 import { useConnectionStore } from '../stores/connectionStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useIdentityStore } from '../stores/identityStore'
+import { isAdminShell, stripAdminPrefix, withAdminPrefix } from '../utils/shellLabel'
 import { useProxyStore } from '../stores/proxyStore'
 import { useI18n } from '../i18n'
 import type { ConnectionConfig, PostLoginExpectStep, SSHAlgoConfig } from '../types/session'
@@ -1217,6 +1230,21 @@ const wslShellOptions = computed(() =>
     .filter(sh => sh.toLowerCase().startsWith('wsl://'))
     .map(sh => ({ label: getShellLabel(sh), value: sh }))
 )
+
+// Run-as-administrator toggle for local shells: when on, the saved shell
+// path carries the admin:// elevation prefix (UAC broker relay, see
+// backend/session/local_admin_windows.go). Kept out of form.shellPath so
+// the dropdown can match plain shell values. Driven by the switch's
+// change event (not a watch) so hydrate/reset assignments never re-apply
+// the prefix on top of already-normalised values.
+const shellRunAsAdmin = ref(false)
+function onShellAdminToggle(on: boolean | string | number) {
+  if (on === true) {
+    form.shellPath = withAdminPrefix(form.shellPath || '')
+  } else {
+    form.shellPath = stripAdminPrefix(form.shellPath)
+  }
+}
 
 const shellOptionsForType = computed(() =>
   form.type === 'wsl' ? wslShellOptions.value : localShellOptions.value
@@ -1740,6 +1768,10 @@ watch(() => props.editConfig, (config) => {
     hydrating.value = true
     Object.assign(form, { ...config, postLoginExpectSteps: cloneExpectSteps(config.postLoginExpectSteps || []) })
     if (!form.termType) form.termType = 'xterm-256color'
+    // Split the admin:// elevation prefix out of the saved shell path so the
+    // dropdown matches the plain shell value and the toggle reflects it.
+    shellRunAsAdmin.value = isAdminShell(form.shellPath)
+    form.shellPath = stripAdminPrefix(form.shellPath)
     // Configs saved before the auth-type radio covered the identity-capable
     // types (rdp/telnet/ftp/...) carry authType: "" — the backends treat empty
     // as password, so backfill it to keep the radio and password field shown.
@@ -2002,6 +2034,7 @@ function resetForm() {
   form.localEcho = false
   form.newlineMode = 'cr'
   form.shellPath = ''
+  shellRunAsAdmin.value = false
   form.shellArgs = ''
   form.cwd = ''
   form.localDir = ''

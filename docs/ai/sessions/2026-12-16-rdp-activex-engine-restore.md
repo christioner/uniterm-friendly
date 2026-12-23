@@ -112,3 +112,12 @@
 - 分发限制：无公证则下载包带 quarantine 标记，右键打开或 xattr -dr 可解；正式分发才需开发者账号签名+公证。
 - 用户决定先搁置。需要时两条路径：网页 Actions 手动 preview，或推 v* tag 触发正式构建（fork 仓库 Actions 若未启用需先在网页启用）。
 
+## 2026-12-23：本地 Shell 增加“以管理员身份启动”开关
+
+- 用户需求：Windows PowerShell 连接可提权启动。调查发现后端机制早已完整（ShellPath 加 admin:// 前缀 → UAC 提权 broker 中转 PTY，local_admin_windows.go + 测试），缺的是表单入口。
+- 实现：
+  - shellLabel.ts 新增 isAdminShell/stripAdminPrefix/withAdminPrefix 纯函数（含 Vitest 用例，15 通过）。
+  - ConnectionForm 本地 Shell 选择旁新增“以管理员身份启动”开关（仅 Windows+local 显示）：开启即在保存的 shellPath 上合成 admin:// 前缀（幂等），编辑旧连接时自动解析前缀回显开关；开关用 @change 事件驱动而非 watch，避免 hydrate 编程赋值把前缀重复加回。
+  - i18n conn.shellRunAsAdmin ×11。
+- 验证：vitest、npm run build、wails3 build 通过。
+- 新包：uniTerm.exe 79,971,840 字节，SHA-256 889AFC02276C0CD6378CF2E65B12D6D577DAAD28225BEC065596140E90DD3067；压缩包 SHA-256 5B5F6BDB3C6FF4F1D047BC1BD6C7AC2EC038350527DCF2661F15129A12059675。

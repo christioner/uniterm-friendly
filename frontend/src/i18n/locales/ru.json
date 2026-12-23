@@ -222,6 +222,7 @@
   "conn.localTerminal": "Local",
   "conn.startLocalTerminal": "Локальный терминал",
   "conn.shell": "Тип терминала",
+  "conn.shellRunAsAdmin": "Запуск от имени администратора",
   "conn.shellArgs": "Аргументы запуска",
   "conn.shellArgsPlaceholder": "Дополнительные аргументы командной строки, напр. -NoExit или программа с её параметрами",
   "conn.workingDir": "Рабочая директория",
